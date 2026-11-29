@@ -180,6 +180,21 @@ describe('Stripe checkout and renewal calls', () => {
     ]);
   });
 
+  it('starts a fresh customer when the saved one does not exist in this mode', async () => {
+    const calls = [];
+    const fetchImpl = async (url, init) => {
+      const body = new URLSearchParams(init.body);
+      calls.push(body);
+      if (body.get('customer')) return { ok: false, status: 400, json: async () => ({ error: { code: 'resource_missing', message: "No such customer: 'cus_test'" } }) };
+      return { ok: true, status: 200, json: async () => ({ id: 'cs_live_1', url: 'https://checkout.stripe.com/c/pay/cs_live_1', customer: null }) };
+    };
+    const result = await stripe.createCheckout({ subscriptionRef: 'r', businessId: 'b', companyId: 'c', interval: 'month', email: 'o@k.my', customerId: 'cus_test', successUrl: 's', cancelUrl: 'c' }, { fetchImpl });
+    expect(result).toEqual({ checkoutId: 'cs_live_1', url: 'https://checkout.stripe.com/c/pay/cs_live_1', customerId: null });
+    expect(calls[1].get('customer')).toBeNull();
+    expect(calls[1].get('customer_update[name]')).toBeNull();
+    expect(calls[1].get('customer_email')).toBe('o@k.my');
+  });
+
   it('reports a Stripe error with its message', async () => {
     const failing = async () => ({ ok: false, status: 400, json: async () => ({ error: { message: 'No such price' } }) });
     await expect(stripe.createCheckout({ interval: 'month', successUrl: 's', cancelUrl: 'c' }, { fetchImpl: failing })).rejects.toThrow('No such price');
