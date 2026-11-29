@@ -24,7 +24,11 @@ const GROUPS = [
     ['LEGAL_ENTITY_NAME', 'Company name shown on /privacy, /terms and email footers'],
   ]],
   ['Payment', [
-    ['PAYMENT_PROVIDER', 'Which provider opens new checkouts (airwallex). Empty: Pro is manual only'],
+    ['PAYMENT_PROVIDER', 'Which provider opens new checkouts (stripe). Empty: Pro is manual only'],
+    ['STRIPE_SECRET_KEY', 'Stripe secret key (sk_test_... in test mode, sk_live_... in production)'],
+    ['STRIPE_WEBHOOK_SECRET', 'Verifies Stripe webhooks (whsec_...)'],
+    ['STRIPE_PRICE_MONTHLY', 'Stripe price id of RM29 / month'],
+    ['STRIPE_PRICE_YEARLY', 'Stripe price id of RM290 / year'],
     ['AIRWALLEX_CLIENT_ID', 'Airwallex API client id'],
     ['AIRWALLEX_API_KEY', 'Airwallex API key'],
     ['AIRWALLEX_WEBHOOK_SECRET', 'Verifies Airwallex webhooks'],

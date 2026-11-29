@@ -20,20 +20,22 @@ Aucun secret n'est dans le dépôt. Tu crées ces variables toi-même dans Verce
 
 Déjà en place par défaut (clés publiques, rien à faire) : `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL` (`https://www.reviewlah.my`), `NEXT_PUBLIC_GO_URL` (`https://go.reviewlah.my`).
 
-## 2. Quand Airwallex a répondu
+## 2. Paiement en ligne (Stripe)
 
 | Variable | Valeur |
 | --- | --- |
-| `PAYMENT_PROVIDER` | `airwallex` (tant qu'elle est vide, le Pro est manuel et la page Plan propose de nous écrire) |
-| `AIRWALLEX_CLIENT_ID` | Airwallex > Developer > API keys |
-| `AIRWALLEX_API_KEY` | idem |
-| `AIRWALLEX_WEBHOOK_SECRET` | Airwallex > Developer > Webhooks, après avoir ajouté l'adresse `https://www.reviewlah.my/api/webhooks/airwallex` (événements `subscription.*` et `invoice.*`) |
-| `AIRWALLEX_PRICE_MONTHLY` | Identifiant du prix RM29 / mois |
-| `AIRWALLEX_PRICE_YEARLY` | Identifiant du prix RM290 / an |
-| `AIRWALLEX_ENV` | `sandbox` pour tester, sinon ne pas la créer |
-| `AIRWALLEX_LEGAL_ENTITY_ID`, `AIRWALLEX_LINKED_PAYMENT_ACCOUNT_ID`, `AIRWALLEX_API_VERSION` | Facultatives, seulement si Airwallex te les demande |
+| `PAYMENT_PROVIDER` | `stripe` (tant qu'elle est vide, le Pro est manuel et la page Plan propose de nous écrire) |
+| `STRIPE_SECRET_KEY` | Stripe > Developers > API keys. `sk_test_...` pour tester, `sk_live_...` en production |
+| `STRIPE_WEBHOOK_SECRET` | Stripe > Developers > Webhooks, après avoir ajouté l'adresse `https://www.reviewlah.my/api/webhooks/stripe` (événements ci-dessous). Commence par `whsec_` |
+| `STRIPE_PRICE_MONTHLY` | Identifiant du prix RM29 / mois (`price_...`) |
+| `STRIPE_PRICE_YEARLY` | Identifiant du prix RM290 / an (`price_...`) |
+| `STRIPE_API_VERSION` | Facultative. Le code lit l'ancien et le nouveau format des objets Stripe |
 
-Les deux prix se créent à la main dans Airwallex (Products & Prices) ou avec `node scripts/airwallex-setup.mjs` (voir l'en-tête du fichier).
+Événements du webhook : `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`, `invoice.finalized`.
+
+Les prix, le webhook et les clés existent en double (mode test et mode live) : pour passer en production, recrée le produit, les deux prix et le webhook en mode live, puis remplace les quatre valeurs Stripe dans Vercel. Les deux prix peuvent aussi être créés avec `node scripts/stripe-setup.mjs` (voir l'en-tête du fichier).
+
+Ancien fournisseur : les variables `AIRWALLEX_*` ne sont plus nécessaires. L'adaptateur Airwallex reste dans le code mais n'est utilisé que si `PAYMENT_PROVIDER=airwallex`.
 
 ## 3. Quand Google a donné l'accès à l'API Business Profile
 

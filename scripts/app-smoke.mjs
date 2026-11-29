@@ -26,13 +26,11 @@ const env = {
   SUPPORT_EMAIL: 'hello@reviewlah.my',
   SUPPORT_WHATSAPP: '+60 11-1234 5678',
   NEXT_TELEMETRY_DISABLED: '1',
-  PAYMENT_PROVIDER: 'airwallex',
-  AIRWALLEX_CLIENT_ID: 'dev-client',
-  AIRWALLEX_API_KEY: 'dev-key',
-  AIRWALLEX_WEBHOOK_SECRET: 'dev-webhook-secret',
-  AIRWALLEX_PRICE_MONTHLY: 'pri_dev_month',
-  AIRWALLEX_PRICE_YEARLY: 'pri_dev_year',
-  AIRWALLEX_API_URL: 'http://127.0.0.1:9',
+  PAYMENT_PROVIDER: 'stripe',
+  STRIPE_SECRET_KEY: 'sk_test_dev',
+  STRIPE_WEBHOOK_SECRET: 'dev-webhook-secret',
+  STRIPE_PRICE_MONTHLY: 'price_dev_month',
+  STRIPE_PRICE_YEARLY: 'price_dev_year',
 };
 
 let app;

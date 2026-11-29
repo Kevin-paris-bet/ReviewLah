@@ -124,7 +124,7 @@ export default function Privacy() {
         <li>Supabase: database and login.</li>
         <li>Vercel: hosting of the website, the dashboard and the plate redirect.</li>
         <li>Resend: sending emails (login links are sent through our login provider; summaries, alerts and billing notices through Resend).</li>
-        <li>Our payment provider (Airwallex), once online payment is enabled: checkout, subscriptions and invoices.</li>
+        <li>Stripe, our payment provider: checkout, subscriptions and invoices. Card details are entered on Stripe’s page and never reach us.</li>
         <li>Anthropic (Claude API): reply drafts, only when you ask for one.</li>
         <li>Google: the Google Business Profile APIs, only if you connect Google.</li>
       </ul>

@@ -60,38 +60,40 @@ export default async function checks({ page, get, check, supabase, owner, other,
   await page('plan page: Basic customer', '/dashboard/billing', other, ['Get Pro yearly', 'No payment yet']);
   await page('plan page: login with no plate', '/dashboard/billing', newcomer, ['No plate is linked to this email yet'], ['Get Pro']);
 
-  const webhook = async (event, { secret = env.AIRWALLEX_WEBHOOK_SECRET, timestamp = String(Date.now()) } = {}) => {
+  const webhook = async (event, { secret = env.STRIPE_WEBHOOK_SECRET, timestamp = Math.floor(Date.now() / 1000) } = {}) => {
     const body = JSON.stringify(event);
-    const signature = createHmac('sha256', secret).update(`${timestamp}${body}`).digest('hex');
-    const response = await fetch(`${BASE}/api/webhooks/airwallex`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-timestamp': timestamp, 'x-signature': signature }, body });
+    const signature = createHmac('sha256', secret).update(`${timestamp}.${body}`).digest('hex');
+    const response = await fetch(`${BASE}/api/webhooks/stripe`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'stripe-signature': `t=${timestamp},v1=${signature}` }, body });
     return { status: response.status, json: await response.json().catch(() => ({})) };
   };
   const isPro = async (id) => (await supabase.db.query('select public.business_is_pro($1) as pro', [id])).rows[0].pro;
-  const subEvent = (id, name, status, extra = {}) => ({
-    id, name, created_at: new Date().toISOString(),
-    data: { object: { id: 'sub_smoke_1', status, billing_customer_id: 'bcus_smoke', recurring: { period: 1, period_unit: 'YEAR' },
-      current_period_starts_at: new Date().toISOString(), current_period_ends_at: new Date(Date.now() + 365 * 86400000).toISOString(),
+  const nowS = () => Math.floor(Date.now() / 1000);
+  const subEvent = (id, type, status, extra = {}) => ({
+    id, type, created: nowS(),
+    data: { object: { id: 'sub_smoke_1', object: 'subscription', status, customer: 'cus_smoke',
+      items: { data: [{ current_period_start: nowS(), current_period_end: nowS() + 365 * 86400, price: { recurring: { interval: 'year' } } }] },
       cancel_at_period_end: false, metadata: { business_id: ttdi.business_id }, ...extra } },
   });
-  let w = await webhook(subEvent('evt_smoke_bad', 'subscription.active', 'ACTIVE'), { secret: 'wrong-secret' });
+  let w = await webhook(subEvent('evt_smoke_bad', 'customer.subscription.created', 'active'), { secret: 'wrong-secret' });
   check('webhook with a wrong signature is refused and changes nothing', w.status === 401 && !(await isPro(ttdi.business_id)), `status ${w.status}`);
-  w = await webhook(subEvent('evt_smoke_old', 'subscription.active', 'ACTIVE'), { timestamp: String(Date.now() - 3600000) });
+  w = await webhook(subEvent('evt_smoke_old', 'customer.subscription.created', 'active'), { timestamp: nowS() - 3600 });
   check('webhook replayed an hour later is refused', w.status === 401, `status ${w.status}`);
   w = await fetch(`${BASE}/api/webhooks/unknown`, { method: 'POST', body: '{}' });
   check('webhook for an unknown provider is a 404', w.status === 404, `status ${w.status}`);
-  w = await webhook(subEvent('evt_smoke_1', 'subscription.active', 'ACTIVE'));
+  w = await webhook(subEvent('evt_smoke_1', 'customer.subscription.created', 'active'));
   check('signed webhook activates Pro for that location', w.status === 200 && w.json.outcome === 'applied' && (await isPro(ttdi.business_id)), `${w.status} ${JSON.stringify(w.json)}`);
-  w = await webhook(subEvent('evt_smoke_1', 'subscription.active', 'ACTIVE'));
+  w = await webhook(subEvent('evt_smoke_1', 'customer.subscription.created', 'active'));
   check('the same webhook delivered twice is applied once', w.status === 200 && w.json.outcome === 'duplicate', `${w.status} ${JSON.stringify(w.json)}`);
-  w = await webhook({ id: 'evt_smoke_inv', name: 'invoice.paid', created_at: new Date().toISOString(),
-    data: { object: { id: 'inv_smoke_1', number: 'INV-0001', status: 'FINALIZED', payment_status: 'PAID', subscription_id: 'sub_smoke_1', currency: 'MYR', total_amount: 290, paid_at: new Date().toISOString(), hosted_url: 'https://example.com/invoice/inv_smoke_1' } } });
+  w = await webhook({ id: 'evt_smoke_inv', type: 'invoice.paid', created: nowS(),
+    data: { object: { id: 'inv_smoke_1', number: 'INV-0001', status: 'paid', currency: 'myr', amount_paid: 29000, total: 29000, status_transitions: { paid_at: nowS() },
+      hosted_invoice_url: 'https://example.com/invoice/inv_smoke_1', parent: { subscription_details: { subscription: 'sub_smoke_1', metadata: { business_id: ttdi.business_id } } } } } });
   check('invoice webhook records the payment', w.status === 200 && w.json.outcome === 'applied', `${w.status} ${JSON.stringify(w.json)}`);
   await page('plan page after payment: renewal date, cancel button, payment line', '/dashboard/billing', owner,
     ['RM290 / year', 'Renews on', 'Cancel renewal', 'RM290', 'PAID', 'https://example.com/invoice/inv_smoke_1']);
   await page('analytics unlocked for the newly paid location', `/dashboard/analytics?location=${ttdi.business_id}`, owner, ['Busiest hours']);
   r = await get('/dashboard/billing', other);
   check('another customer does not see these payments', r.status === 200 && !r.text.includes('inv_smoke_1'), `status ${r.status}`);
-  w = await webhook(subEvent('evt_smoke_2', 'subscription.cancelled', 'CANCELLED'));
+  w = await webhook(subEvent('evt_smoke_2', 'customer.subscription.deleted', 'canceled', { canceled_at: nowS() }));
   check('cancellation webhook ends Pro; the plate still redirects', w.status === 200 && !(await isPro(ttdi.business_id)), `${w.status} ${JSON.stringify(w.json)}`);
   r = await get(`/go/${ttdi.plates[0].code}?nfc`, null, { headers: { 'user-agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/604.1', 'x-forwarded-for': '203.0.113.9' } });
   check('plate of a location whose Pro ended still opens the Google review page', r.status === 302 && r.location === 'https://g.page/r/DEMO-TTDI/review', `${r.status} ${r.location}`);
@@ -113,7 +115,7 @@ export default async function checks({ page, get, check, supabase, owner, other,
   await page('admin plates', '/admin/plates', admin, ['Address in the chip', bangsar.plates[0].code, 'Salon Seri Mont Kiara']);
   await page('admin plans', '/admin/subscriptions', admin, ['Plans', 'Manual', 'Kopi Corner Bangsar']);
   await page('admin support', '/admin/support', admin, ['My plate opens the page on Android', 'Mark as done', 'ben@salonseri.my']);
-  await page('admin system', '/admin/system', admin, ['SUPABASE_SECRET_KEY', 'AIRWALLEX_WEBHOOK_SECRET', '/api/webhooks/airwallex', 'Latest payment events', 'subscription.active'], ['dev-webhook-secret', 'dev-service']);
+  await page('admin system', '/admin/system', admin, ['SUPABASE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET', '/api/webhooks/stripe', 'Latest payment events', 'customer.subscription.created'], ['dev-webhook-secret', 'dev-service']);
 
   // Scheduled job
   let c = await fetch(`${BASE}/api/cron/daily`);

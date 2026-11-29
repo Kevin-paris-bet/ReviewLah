@@ -34,12 +34,12 @@ Prérequis : migrations 0001 à 0005 appliquées, variables du bloc 1 de `docs/E
 - [ ] Fiche client admin : « Send me last month's summary (test) » : l'email arrive chez toi.
 - [ ] Admin : « Switch Pro off ». Le dashboard revient en Basic, la plaque redirige toujours.
 
-## E. Paiement (quand les clés Airwallex sont en place, d'abord avec `AIRWALLEX_ENV=sandbox`)
-- [ ] Plan : « Get Pro monthly » ouvre la page Airwallex. Paie avec une carte de test.
+## E. Paiement Stripe (d'abord en mode test, clés `sk_test_...`)
+- [ ] Plan : « Get Pro monthly » ouvre la page Stripe. Paie avec la carte de test `4242 4242 4242 4242`, date future, CVC au choix.
 - [ ] Retour sur le dashboard : le lieu est Pro, le paiement est listé avec sa facture. `/admin/system` montre les webhooks « applied ».
 - [ ] « Cancel renewal » : la date de fin s'affiche, Pro reste actif jusque-là. « Keep Pro » annule l'annulation.
-- [ ] Dans Airwallex, annule l'abonnement : le lieu repasse en Basic, la plaque fonctionne toujours.
-- [ ] Simule un paiement échoué (carte de test refusée au renouvellement) : bandeau « payment did not go through », Pro maintenu pendant les relances.
+- [ ] Dans Stripe (Subscriptions), annule l'abonnement immédiatement : le lieu repasse en Basic, la plaque fonctionne toujours.
+- [ ] Paiement refusé : la carte `4000 0000 0000 0341` est acceptée à l'inscription puis refusée au renouvellement. Avec une horloge de test Stripe (Billing > Test clocks), avance d'un mois : bandeau « payment did not go through », Pro maintenu pendant les relances.
 
 ## F. Google (quand l'accès API est accordé, `GBP_ENABLED=true`)
 - [ ] Reviews > Google connection > « Connect Google » : écran Google, un seul scope demandé.
