@@ -7,6 +7,7 @@ export const metadata = { title: { default: 'Admin', template: '%s — ReviewLah
 
 const ITEMS = [
   { href: '/admin', text: 'Overview', icon: 'home', exact: true },
+  { href: '/admin/orders', text: 'Orders', icon: 'box' },
   { href: '/admin/customers', text: 'Customers', icon: 'user' },
   { href: '/admin/plates', text: 'Plates', icon: 'plate' },
   { href: '/admin/subscriptions', text: 'Plans', icon: 'card' },

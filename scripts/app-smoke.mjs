@@ -5,6 +5,7 @@
 //   npm run smoke:app            (builds, then checks)
 //   npm run smoke:app -- --keep  (leaves the app running on http://localhost:3998 for manual checks)
 import { spawn, spawnSync } from 'node:child_process';
+import { createServer } from 'node:http';
 import { writeFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { startDevSupabase, seedDemo, devSessionCookie, DEV_URL, ANON_KEY, SERVICE_KEY } from './dev-supabase.mjs';
@@ -31,6 +32,7 @@ const env = {
   STRIPE_WEBHOOK_SECRET: 'dev-webhook-secret',
   STRIPE_PRICE_MONTHLY: 'price_dev_month',
   STRIPE_PRICE_YEARLY: 'price_dev_year',
+  STRIPE_API_URL: 'http://127.0.0.1:3997',
 };
 
 let app;
@@ -60,7 +62,33 @@ async function page(label, path, user, expects = [], rejects = []) {
   return r;
 }
 
+// A tiny stand-in for the Stripe API: records the calls and answers what the order flow needs.
+const stripeCalls = [];
+function startFakeStripe() {
+  const server = createServer((req, res) => {
+    let raw = '';
+    req.on('data', (c) => { raw += c; });
+    req.on('end', () => {
+      const params = new URLSearchParams(raw);
+      stripeCalls.push({ method: req.method, path: req.url, params });
+      const send = (status, body) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
+      const now = Math.floor(Date.now() / 1000);
+      if (req.method === 'POST' && req.url === '/v1/checkout/sessions') {
+        const id = `cs_smoke_${stripeCalls.length}`;
+        return send(200, { id, url: `https://checkout.stripe.com/c/pay/${id}`, customer: null });
+      }
+      if (req.url.startsWith('/v1/subscriptions/sub_smoke_order')) {
+        return send(200, { id: 'sub_smoke_order', object: 'subscription', status: 'active', customer: 'cus_smoke_order', cancel_at_period_end: false,
+          items: { data: [{ current_period_start: now, current_period_end: now + 30 * 86400, price: { recurring: { interval: 'month' } } }] }, metadata: {} });
+      }
+      return send(404, { error: { message: 'not found', code: 'resource_missing' } });
+    });
+  });
+  return new Promise((resolve) => server.listen(3997, '127.0.0.1', () => resolve(server)));
+}
+
 async function main() {
+  const fakeStripe = await startFakeStripe();
   if (!SKIP_BUILD) {
     console.log('Building the app against the local Supabase stand-in…');
     const build = spawnSync(process.execPath, [NEXT_BIN, 'build'], { env, encoding: 'utf8' });
@@ -77,7 +105,7 @@ async function main() {
   const { owner, other, newcomer, admin, bangsar, ttdi, salon } = demo;
 
   const checks = (await import('./app-smoke-checks.mjs')).default;
-  await checks({ page, get, check, demo, supabase, owner, other, newcomer, admin, bangsar, ttdi, salon, BASE, env });
+  await checks({ page, get, check, demo, supabase, owner, other, newcomer, admin, bangsar, ttdi, salon, BASE, env, stripeCalls });
 
   // Same build, restarted with the Google features switched on.
   if (!KEEP || process.env.SMOKE_GBP) {
@@ -110,6 +138,7 @@ async function main() {
     await new Promise(() => {});
   }
   await supabase.close();
+  fakeStripe.close();
 }
 
 main()

@@ -2,6 +2,7 @@ import { NextResponse, after } from 'next/server';
 import { adminClient } from '../../../../lib/supabase/admin';
 import { providerByName } from '../../../../lib/payments';
 import { notifyBillingChange } from '../../../../lib/email/billing';
+import { fulfillOrder } from '../../../../lib/orders';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,6 +29,31 @@ export async function POST(request, { params }) {
     event = provider.parseWebhook(rawBody);
   } catch {
     return NextResponse.json({ error: 'invalid payload' }, { status: 400 });
+  }
+
+  // A full refund: find the payment line it refunds, then apply it like any payment event.
+  if (event.normalized.kind === 'refund') {
+    try {
+      event.normalized = provider.resolveRefund ? await provider.resolveRefund(event.normalized) : { kind: 'ignore' };
+    } catch (e) {
+      console.error('[webhook] refund not resolved', provider.name, event.id, e?.message);
+      return NextResponse.json({ error: 'not applied' }, { status: 500 });
+    }
+  }
+
+  // An order paid on the site: create the customer, the location and the plates (idempotent, so it
+  // also runs again on a redelivery that follows a failure).
+  if (event.normalized.kind === 'order') {
+    await admin.rpc('billing_apply_event', {
+      p_provider: provider.name, p_event_id: event.id, p_event_type: event.type, p_payload: event.payload, p_normalized: { kind: 'ignore' },
+    });
+    try {
+      const result = await fulfillOrder(admin, provider, event.normalized);
+      return NextResponse.json({ received: true, outcome: result.first ? 'order_created' : 'order_already_created' });
+    } catch (e) {
+      console.error('[webhook] order not fulfilled', provider.name, event.id, e?.message);
+      return NextResponse.json({ error: 'not applied' }, { status: 500 });
+    }
   }
 
   const { data, error } = await admin.rpc('billing_apply_event', {

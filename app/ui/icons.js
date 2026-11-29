@@ -24,6 +24,7 @@ const PATHS = {
   check: 'm5 12.5 4.5 4.5L19 7.5',
   lock: 'M6 10.5h12v9.5H6zM8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5',
   arrow: 'M5 12h14M13 6l6 6-6 6',
+  box: 'M3.5 7.5 12 3.5l8.5 4v9L12 20.5l-8.5-4ZM3.5 7.5 12 11.5l8.5-4M12 11.5v9',
 };
 
 export function Icon({ name, size }) {

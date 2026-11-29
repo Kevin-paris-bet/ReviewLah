@@ -25,6 +25,8 @@ export async function GET(request) {
 
   const maintenance = await admin.rpc('maintenance_daily');
   out.maintenance = maintenance.error ? { error: maintenance.error.message } : maintenance.data;
+  const orders = await admin.rpc('orders_cleanup');
+  out.unpaid_orders_removed = orders.error ? { error: orders.error.message } : orders.data;
 
   if (klParts().day <= 5) {
     out.monthly_summary = await sendMonthlySummaries(admin, { month: previousMonthKey(), deadline: started + 30000 });

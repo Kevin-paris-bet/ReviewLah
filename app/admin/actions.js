@@ -220,3 +220,15 @@ export async function runMaintenance() {
   revalidatePath('/admin', 'layout');
   go(back, 'ok', 'saved');
 }
+
+// Marks a paid order shipped (with an optional tracking number), or moves it back to "to ship".
+export async function setOrderShipped(formData) {
+  const { supabase } = await session();
+  const id = text(formData, 'order_id', 40);
+  const shipped = formData.get('shipped') === 'true';
+  if (!isUuid(id)) redirect('/admin/orders');
+  const { error } = await supabase.rpc('admin_order_set_shipped', { p_order_id: id, p_shipped: shipped, p_tracking: text(formData, 'tracking', 200) || null });
+  if (error) go('/admin/orders', 'error', errorCode(error));
+  revalidatePath('/admin', 'layout');
+  go(shipped ? '/admin/orders?show=shipped' : '/admin/orders', 'ok', shipped ? 'shipped' : 'unshipped');
+}

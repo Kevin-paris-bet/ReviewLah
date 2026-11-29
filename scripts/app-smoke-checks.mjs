@@ -1,7 +1,7 @@
 // The checks run by scripts/app-smoke.mjs. One block per area of the app.
 import { createHmac } from 'node:crypto';
 
-export default async function checks({ page, get, check, supabase, owner, other, newcomer, admin, bangsar, ttdi, salon, BASE, env }) {
+export default async function checks({ page, get, check, supabase, owner, other, newcomer, admin, bangsar, ttdi, salon, BASE, env, stripeCalls = [] }) {
   // Visitors
   let r = await get('/dashboard');
   check('a visitor is sent to the login page', r.status === 307 && r.location === '/login', `${r.status} ${r.location}`);
@@ -97,6 +97,49 @@ export default async function checks({ page, get, check, supabase, owner, other,
   check('cancellation webhook ends Pro; the plate still redirects', w.status === 200 && !(await isPro(ttdi.business_id)), `${w.status} ${JSON.stringify(w.json)}`);
   r = await get(`/go/${ttdi.plates[0].code}?nfc`, null, { headers: { 'user-agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/604.1', 'x-forwarded-for': '203.0.113.9' } });
   check('plate of a location whose Pro ended still opens the Google review page', r.status === 302 && r.location === 'https://g.page/r/DEMO-TTDI/review', `${r.status} ${r.location}`);
+
+  // Orders from the public site
+  const postOrder = (body) => fetch(`${BASE}/api/orders`, { method: 'POST', headers: { 'Content-Type': 'application/json', origin: BASE }, body: JSON.stringify(body) })
+    .then(async (res) => ({ status: res.status, json: await res.json().catch(() => ({})) }));
+  let o = await postOrder({ plan: 'month', quantity: 2, businessName: 'Nasi Lemak Wanjo', businessAddress: '', reviewLink: '', email: 'wanjo@example.my' });
+  check('an order without address nor Google link is refused', o.status === 400 && o.json.field === 'businessAddress', JSON.stringify(o));
+  o = await postOrder({ plan: 'month', quantity: 2, businessName: 'Nasi Lemak Wanjo', businessAddress: 'Kampung Baru, KL', email: 'Wanjo@Example.my', contactName: 'Hafiz', phone: '+60 12-222 3333' });
+  check('a valid order opens the Stripe payment page', o.status === 200 && /^https:\/\/checkout\.stripe\.com\//.test(o.json.url || ''), JSON.stringify(o));
+  const created = stripeCalls.filter((c) => c.path === '/v1/checkout/sessions').pop();
+  check('the checkout carries Pro monthly and 2 plates at RM79', created && created.params.get('mode') === 'subscription' && created.params.get('line_items[0][price]') === 'price_dev_month'
+    && created.params.get('line_items[1][price_data][unit_amount]') === '7900' && created.params.get('line_items[1][quantity]') === '2', created ? [...created.params].slice(0, 8).join(' ') : 'no call');
+  const orderRow = (await supabase.db.query("select id, status, review_url from public.orders where email = 'wanjo@example.my'")).rows[0];
+  check('the order is stored as pending, with a Google Maps search as destination', orderRow?.status === 'pending' && orderRow.review_url.startsWith('https://www.google.com/maps/search/'), JSON.stringify(orderRow));
+  const nowS2 = Math.floor(Date.now() / 1000);
+  const session = { id: created?.path ? 'cs_smoke_order' : 'x', object: 'checkout.session', payment_status: 'paid', customer: 'cus_smoke_order', subscription: 'sub_smoke_order', invoice: 'in_smoke_order',
+    amount_total: 18700, currency: 'myr', created: nowS2, metadata: { order_id: orderRow?.id }, customer_details: { email: 'wanjo@example.my', phone: '+60122223333' },
+    collected_information: { shipping_details: { name: 'Hafiz', address: { line1: '12 Jalan Raja Muda', city: 'Kuala Lumpur', postal_code: '50300', country: 'MY' } } } };
+  // Stripe usually announces the subscription and the invoice before the checkout itself.
+  w = await webhook({ id: 'evt_order_sub', type: 'customer.subscription.created', created: nowS2, data: { object: { id: 'sub_smoke_order', object: 'subscription', status: 'active', customer: 'cus_smoke_order',
+    items: { data: [{ current_period_start: nowS2, current_period_end: nowS2 + 30 * 86400, price: { recurring: { interval: 'month' } } }] }, metadata: { order_id: orderRow?.id } } } });
+  check('a subscription event that arrives before the order is kept aside, without error', w.status === 200 && w.json.outcome === 'unmatched', JSON.stringify(w.json));
+  w = await webhook({ id: 'evt_order_inv', type: 'invoice.paid', created: nowS2, data: { object: { id: 'in_smoke_order', status: 'paid', currency: 'myr', amount_paid: 18700, total: 18700, number: 'ORD-0001',
+    status_transitions: { paid_at: nowS2 }, hosted_invoice_url: 'https://example.com/invoice/in_smoke_order', parent: { subscription_details: { subscription: 'sub_smoke_order', metadata: { order_id: orderRow?.id } } } } } });
+  check('its first invoice is recorded', w.status === 200 && w.json.outcome === 'applied', JSON.stringify(w.json));
+  w = await webhook({ id: 'evt_order_done', type: 'checkout.session.completed', created: nowS2, data: { object: session } });
+  check('the paid checkout creates the customer, the location and the plates', w.status === 200 && w.json.outcome === 'order_created', JSON.stringify(w.json));
+  w = await webhook({ id: 'evt_order_done', type: 'checkout.session.completed', created: nowS2, data: { object: session } });
+  check('a redelivered checkout creates nothing more', w.status === 200 && w.json.outcome === 'order_already_created', JSON.stringify(w.json));
+  const paidOrder = (await supabase.db.query('select status, business_id, company_id, plate_codes, shipping from public.orders where id = $1', [orderRow?.id])).rows[0];
+  check('the order is paid, with 2 plates and the delivery address', paidOrder?.status === 'paid' && paidOrder.plate_codes.length === 2 && paidOrder.shipping?.address?.city === 'Kuala Lumpur', JSON.stringify(paidOrder));
+  check('Pro is active for the new location', paidOrder?.business_id && await isPro(paidOrder.business_id));
+  const orderPayment = (await supabase.db.query("select business_id, status, amount_cents, invoice_url from public.payments where provider_payment_id = 'in_smoke_order'")).rows[0];
+  check('the first payment is attached to the new location, with its invoice', orderPayment?.business_id === paidOrder?.business_id && orderPayment.amount_cents === 18700 && orderPayment.invoice_url, JSON.stringify(orderPayment));
+  const tagged = stripeCalls.find((c) => c.method === 'POST' && c.path === '/v1/subscriptions/sub_smoke_order');
+  check('the subscription is tagged with the new location at Stripe', tagged?.params.get('metadata[business_id]') === paidOrder?.business_id, tagged ? [...tagged.params].join(' ') : 'no call');
+  await page('admin orders: the paid order with what to program and where to ship', '/admin/orders', admin,
+    ['Orders', 'Nasi Lemak Wanjo', '2 plates', 'Pro monthly', 'RM187', '12 Jalan Raja Muda', 'Not given: plates open a Google Maps search', `go.reviewlah.my/${paidOrder?.plate_codes?.[0]}?nfc`, 'Mark as shipped']);
+  r = await get('/admin/orders', owner);
+  check('a customer cannot open the admin orders', r.status === 307, `status ${r.status}`);
+  w = await webhook({ id: 'evt_order_refund', type: 'charge.refunded', created: nowS2, data: { object: { id: 'ch_smoke', refunded: true, payment_intent: 'pi_smoke', invoice: 'in_smoke_order' } } });
+  const refunded = (await supabase.db.query("select status from public.payments where provider_payment_id = 'in_smoke_order'")).rows[0];
+  check('a full refund in Stripe shows the payment as refunded', w.status === 200 && refunded?.status === 'refunded', `${w.status} ${JSON.stringify(refunded)}`);
+  await page('admin orders shows the refund', '/admin/orders', admin, ['REFUNDED']);
 
   // Admin
   await page('admin overview with the all-in-one form', '/admin', admin, ['Overview', 'New customer, location and plates', 'Create customer, location and plates', 'Pro locations']);
