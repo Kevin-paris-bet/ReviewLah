@@ -11,7 +11,7 @@ Dernière mise à jour : 18 nov. 2026 — migrations appliquées en production ;
 | 1 | Données et performances | Code livré. Migrations 0001–0004 à appliquer en production |
 | 2 | Dashboard Basic | Livré |
 | 3 | Dashboard Pro (hors Google) | Livré |
-| 4 | Abonnement et paiement | Livré (adaptateur Airwallex prêt, en attente des clés) |
+| 4 | Abonnement et paiement | Livré. Stripe (29 nov.) : produit, prix et webhook créés en mode test ; reste les 2 secrets dans Vercel puis le test de bout en bout |
 | 5 | Admin | Livré |
 | 6 | Google Business Profile (GBP_ENABLED) | Livré, désactivé par défaut. À valider avec la vraie API quand Google donne l'accès |
 | 7 | Finitions et checklist | Livré |
@@ -54,6 +54,14 @@ Dernière mise à jour : 18 nov. 2026 — migrations appliquées en production ;
 - **Promesse du site respectée** : l'annulation ou la fin du Pro ne touche ni la plaque ni le Basic (testé).
 - **Emails de facturation** : Pro activé, paiement échoué (avec lien de la facture), Pro terminé.
 - `scripts/airwallex-setup.mjs` : crée le produit et les deux prix (RM29 / mois, RM290 / an) dans ton compte Airwallex et affiche les deux identifiants à mettre dans Vercel.
+
+### Passage à Stripe (29 nov. 2026)
+
+- Airwallex a refusé l'inscription. Nouvel adaptateur `lib/payments/stripe.js` (Stripe Checkout en mode abonnement, webhooks `Stripe-Signature` vérifiés, arrêt / reprise du renouvellement, fin immédiate admin), sans SDK. Webhook : `/api/webhooks/stripe`. 14 tests dédiés, smoke de l'app basculé sur Stripe.
+- Stripe (mode test, compte ReviewLah) : produit `prod_ViVPgWpyQN8KuI`, prix mensuel `price_1Uh4OhRdQHgRfTTeRVEuC9hk`, annuel `price_1Uh4OiRdQHgRfTTe7r5CosmQ`, webhook `we_1Uh4OqRdQHgRfTTecBPLwiMh`.
+- Vercel : `PAYMENT_PROVIDER=stripe`, `STRIPE_PRICE_MONTHLY`, `STRIPE_PRICE_YEARLY` ajoutées. `STRIPE_SECRET_KEY` et `STRIPE_WEBHOOK_SECRET` à coller par Kevin.
+- Site : vraie page « Shipping, returns & refunds » (résiliation et remboursement du Pro), email de contact visible, note « 4.9 / 5 · 3,866 reviews » retirée de la fiche produit et avis Digifeel attribués à Digifeel.
+- Passage en live : recréer produit, prix et webhook en mode live et remplacer les 4 valeurs Stripe dans Vercel.
 
 ## Phase 5 — ce qui est fait
 
