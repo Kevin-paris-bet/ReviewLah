@@ -11,7 +11,7 @@ Dernière mise à jour : 18 nov. 2026 — migrations appliquées en production ;
 | 1 | Données et performances | Code livré. Migrations 0001–0004 à appliquer en production |
 | 2 | Dashboard Basic | Livré |
 | 3 | Dashboard Pro (hors Google) | Livré |
-| 4 | Abonnement et paiement | Livré et validé en mode test Stripe le 29 nov. (paiement, Pro, facture, emails, annulation, reprise, fin immédiate admin). Passé en live le 29 nov. (page de paiement live vérifiée). Reste : un premier vrai paiement remboursé |
+| 4 | Abonnement et paiement | Livré et validé en mode test Stripe le 29 nov. (paiement, Pro, facture, emails, annulation, reprise, fin immédiate admin). Passé en live le 29 nov. et validé par un vrai paiement (RM29, Pro activé, webhook live reçu, abonnement arrêté depuis l’admin, paiement à rembourser dans Stripe). Limite : un remboursement fait dans Stripe ne change pas le statut « PAID » côté site |
 | 5 | Admin | Livré |
 | 6 | Google Business Profile (GBP_ENABLED) | Livré, désactivé par défaut. À valider avec la vraie API quand Google donne l'accès |
 | 7 | Finitions et checklist | Livré |
