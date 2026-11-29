@@ -11,7 +11,7 @@ Dernière mise à jour : 18 nov. 2026 — migrations appliquées en production ;
 | 1 | Données et performances | Code livré. Migrations 0001–0004 à appliquer en production |
 | 2 | Dashboard Basic | Livré |
 | 3 | Dashboard Pro (hors Google) | Livré |
-| 4 | Abonnement et paiement | Livré et validé en mode test Stripe le 29 nov. (paiement, Pro, facture, emails, annulation, reprise, fin immédiate admin). Reste : passage en live |
+| 4 | Abonnement et paiement | Livré et validé en mode test Stripe le 29 nov. (paiement, Pro, facture, emails, annulation, reprise, fin immédiate admin). Passé en live le 29 nov. (page de paiement live vérifiée). Reste : un premier vrai paiement remboursé |
 | 5 | Admin | Livré |
 | 6 | Google Business Profile (GBP_ENABLED) | Livré, désactivé par défaut. À valider avec la vraie API quand Google donne l'accès |
 | 7 | Finitions et checklist | Livré |
@@ -62,7 +62,7 @@ Dernière mise à jour : 18 nov. 2026 — migrations appliquées en production ;
 - Vercel : les 5 variables Stripe sont en place (mode test). `LEGAL_ENTITY_NAME` = Maison Momentum LLC, `LEGAL_ENTITY_ADDRESS` = 395 S End Ave, 35D, New York, NY 10280, USA.
 - Test de bout en bout réussi sur le site en production (carte test 4242) avec un client « TEST Stripe (to delete) » (plaque supprimée, client et paiement test restent visibles dans l'admin).
 - Site : vraie page « Shipping, returns & refunds » (résiliation et remboursement du Pro), email de contact visible, note « 4.9 / 5 · 3,866 reviews » retirée de la fiche produit et avis Digifeel attribués à Digifeel.
-- Passage en live : recréer produit, prix et webhook en mode live et remplacer les 4 valeurs Stripe dans Vercel.
+- Live (29 nov.) : compte ReviewLah `acct_1Uh4BqDRAxB5aDQR`, produit `prod_ViVsG7m2G7P0sB`, prix mensuel `price_1Uh4qJDRAxB5aDQRczex2YwS`, annuel `price_1Uh4rPDRAxB5aDQRSDvegRBl`, webhook `we_1Uh4tUDRAxB5aDQR6rHc7jdu` (API 2026-11-18). Clé secrète live « ReviewLah Vercel » (accès complet sauf opérations sensibles) et secret du webhook live dans Vercel. Un client enregistré en mode test est remplacé automatiquement par un nouveau client en live.
 
 ## Phase 5 — ce qui est fait
 
