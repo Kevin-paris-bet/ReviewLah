@@ -1,6 +1,7 @@
 /* Shared copy, provisional offers and homepage section order. */
 window.REVIEWLAH = {
   demoVideo:'assets/tap-to-review.mp4',
+  contactEmail:'hello@reviewlah.my', contactWhatsapp:'',
   platePrice:99, proMonthly:29, proAnnual:290, proPlateDiscount:20,
   homeSections:['hero','steps','setup','reviews','proPreview','offers','businesses','faq','closing','trust'],
   hero:{eyebrow:'READY-TO-USE REVIEW PLATES · MALAYSIA',lines:['More reviews.','More trust.','More customers.'],body:'Make leaving a Google review as easy as a tap. We configure your plate before delivery. You just place it on your counter.'},
