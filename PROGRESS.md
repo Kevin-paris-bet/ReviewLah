@@ -11,7 +11,7 @@ Dernière mise à jour : 18 nov. 2026 — migrations appliquées en production ;
 | 1 | Données et performances | Code livré. Migrations 0001–0004 à appliquer en production |
 | 2 | Dashboard Basic | Livré |
 | 3 | Dashboard Pro (hors Google) | Livré |
-| 4 | Abonnement et paiement | Livré. Stripe (29 nov.) : produit, prix et webhook créés en mode test ; reste les 2 secrets dans Vercel puis le test de bout en bout |
+| 4 | Abonnement et paiement | Livré et validé en mode test Stripe le 29 nov. (paiement, Pro, facture, emails, annulation, reprise, fin immédiate admin). Reste : passage en live |
 | 5 | Admin | Livré |
 | 6 | Google Business Profile (GBP_ENABLED) | Livré, désactivé par défaut. À valider avec la vraie API quand Google donne l'accès |
 | 7 | Finitions et checklist | Livré |
@@ -59,7 +59,8 @@ Dernière mise à jour : 18 nov. 2026 — migrations appliquées en production ;
 
 - Airwallex a refusé l'inscription. Nouvel adaptateur `lib/payments/stripe.js` (Stripe Checkout en mode abonnement, webhooks `Stripe-Signature` vérifiés, arrêt / reprise du renouvellement, fin immédiate admin), sans SDK. Webhook : `/api/webhooks/stripe`. 14 tests dédiés, smoke de l'app basculé sur Stripe.
 - Stripe (mode test, compte ReviewLah) : produit `prod_ViVPgWpyQN8KuI`, prix mensuel `price_1Uh4OhRdQHgRfTTeRVEuC9hk`, annuel `price_1Uh4OiRdQHgRfTTe7r5CosmQ`, webhook `we_1Uh4OqRdQHgRfTTecBPLwiMh`.
-- Vercel : `PAYMENT_PROVIDER=stripe`, `STRIPE_PRICE_MONTHLY`, `STRIPE_PRICE_YEARLY` ajoutées. `STRIPE_SECRET_KEY` et `STRIPE_WEBHOOK_SECRET` à coller par Kevin.
+- Vercel : les 5 variables Stripe sont en place (mode test). `LEGAL_ENTITY_NAME` = Maison Momentum LLC, `LEGAL_ENTITY_ADDRESS` = 395 S End Ave, 35D, New York, NY 10280, USA.
+- Test de bout en bout réussi sur le site en production (carte test 4242) avec un client « TEST Stripe (to delete) » (plaque supprimée, client et paiement test restent visibles dans l'admin).
 - Site : vraie page « Shipping, returns & refunds » (résiliation et remboursement du Pro), email de contact visible, note « 4.9 / 5 · 3,866 reviews » retirée de la fiche produit et avis Digifeel attribués à Digifeel.
 - Passage en live : recréer produit, prix et webhook en mode live et remplacer les 4 valeurs Stripe dans Vercel.
 
