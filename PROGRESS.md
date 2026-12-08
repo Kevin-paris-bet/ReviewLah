@@ -64,6 +64,17 @@ Dernière mise à jour : 18 nov. 2026 — migrations appliquées en production ;
 - Site : vraie page « Shipping, returns & refunds » (résiliation et remboursement du Pro), email de contact visible, note « 4.9 / 5 · 3,866 reviews » retirée de la fiche produit et avis Digifeel attribués à Digifeel.
 - Live (29 nov.) : compte ReviewLah `acct_1Uh4BqDRAxB5aDQR`, produit `prod_ViVsG7m2G7P0sB`, prix mensuel `price_1Uh4qJDRAxB5aDQRczex2YwS`, annuel `price_1Uh4rPDRAxB5aDQRSDvegRBl`, webhook `we_1Uh4tUDRAxB5aDQR6rHc7jdu` (API 2026-11-18). Clé secrète live « ReviewLah Vercel » (accès complet sauf opérations sensibles) et secret du webhook live dans Vercel. Un client enregistré en mode test est remplacé automatiquement par un nouveau client en live.
 
+### Commande en ligne des plaques (29 nov. – 8 déc. 2026)
+
+- Le site vend la plaque directement : Basic RM99/plaque (paiement unique) ou Pro (plaque RM79 + RM29/mois ou RM290/an, un seul paiement Stripe Checkout). Adresse de livraison (Malaisie) et téléphone demandés par Stripe.
+- `POST /api/orders` enregistre une commande `pending` et ouvre Stripe. Le webhook `checkout.session.completed` appelle `order_fulfill()` (migration `0006_orders.sql`, appliquée le 29 nov. via le notebook Supabase « ReviewLah — 07 ») : client (ou nouveau lieu d'un client existant), lieu, plaques, Pro rattaché, paiement enregistré, emails client et équipe (`SUPPORT_EMAIL`).
+- Sans lien Google, les plaques pointent vers une recherche Google Maps du commerce en attendant que la fiche soit trouvée.
+- `/admin/orders` : à programmer et expédier (adresse, codes NFC/QR, bouton « Mark as shipped » + suivi), expédiées, non payées (supprimées après 7 jours par la tâche quotidienne).
+- Remboursement complet dans Stripe (`charge.refunded`) → paiement marqué « REFUNDED ».
+- Webhook live : 8 événements (6 de facturation + `checkout.session.completed` + `charge.refunded`).
+- Bandeau « Private preview » retiré, textes de prévisualisation nettoyés, formulaire « Setup » relié au checkout.
+- Test réel le 8 déc. (code promo 100 % `RLTEST100`, une utilisation) : commande Pro + 1 plaque → client, lieu, plaque GDSDU, Pro, paiement et 2 emails OK. Abonnement test arrêté, plaque supprimée, commande marquée « TEST - nothing shipped ».
+
 ## Phase 5 — ce qui est fait
 
 - `/admin` : chiffres clés et **un seul formulaire** pour créer entreprise + lieu + plaques (+ Pro manuel). Les codes et les deux adresses à programmer (NFC, QR) s'affichent sur la page suivante.
@@ -123,5 +134,5 @@ Sauvegarde avant migration : export complet des tables `plates`, `scans`, `admin
 4. **Dérouler `docs/TEST-CHECKLIST.md`** (parties A à D) avec ta plaque.
 5. **Airwallex**, quand ils ont répondu : bloc 2 de `docs/ENVIRONMENT.md`, d'abord en sandbox, puis partie E de la checklist.
 6. **Google**, quand l'accès est accordé : bloc 3 de `docs/ENVIRONMENT.md`, vidéo (`docs/google-oauth-demo-video.md`), partie F de la checklist.
-7. **Faire relire `/privacy` et `/terms`** par un juriste et renseigner `LEGAL_ENTITY_NAME`, `LEGAL_ENTITY_ADDRESS`, `LEGAL_GOVERNING_LAW`. La loi PDPA demande aussi un avis en malais : à faire traduire.
+7. **Faire relire `/privacy` et `/terms`** (vente en ligne ouverte : à faire en priorité) par un juriste et renseigner `LEGAL_ENTITY_NAME`, `LEGAL_ENTITY_ADDRESS`, `LEGAL_GOVERNING_LAW`. La loi PDPA demande aussi un avis en malais : à faire traduire.
 8. Le site affiche encore le bandeau « Private preview · Orders not open yet » et un tunnel de commande de démonstration : à ouvrir quand tu vends.
