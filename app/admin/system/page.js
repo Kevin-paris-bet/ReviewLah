@@ -70,7 +70,7 @@ export default async function System({ searchParams }) {
         <section className="card" key={title} aria-label={title}>
           <h2>{title}</h2>
           <div className="table-wrap">
-            <table>
+            <table className="stack">
               <tbody>
                 {rows.map(([name, purpose]) => {
                   const value = status[name];

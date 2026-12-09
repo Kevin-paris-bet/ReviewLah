@@ -334,13 +334,13 @@ export default async function Customer({ params, searchParams }) {
         <section className="card" aria-labelledby="history">
           <h2 id="history">History</h2>
           <div className="table-wrap">
-            <table>
+            <table className="stack">
               <tbody>
                 {audit.map((a) => (
                   <tr key={a.id}>
-                    <td className="nowrap">{formatDateTime(a.created_at)}</td>
-                    <td>{AUDIT[a.action] || a.action}</td>
-                    <td className="muted break">{a.action === 'review_url.updated' ? `${a.detail?.from || ''} → ${a.detail?.to || ''}` : a.action === 'pro.manual' ? `${a.detail?.enabled ? 'on' : 'off'}${a.detail?.until ? ` until ${a.detail.until}` : ''}` : ''}</td>
+                    <td data-label="Date" className="nowrap">{formatDateTime(a.created_at)}</td>
+                    <td data-label="Location">{AUDIT[a.action] || a.action}</td>
+                    <td data-label="Amount" className="muted break">{a.action === 'review_url.updated' ? `${a.detail?.from || ''} → ${a.detail?.to || ''}` : a.action === 'pro.manual' ? `${a.detail?.enabled ? 'on' : 'off'}${a.detail?.until ? ` until ${a.detail.until}` : ''}` : ''}</td>
                   </tr>
                 ))}
               </tbody>

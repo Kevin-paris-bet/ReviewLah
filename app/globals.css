@@ -33,6 +33,23 @@ code{background:#eef2f9;border-radius:5px;padding:1px 6px;font-size:13px;overflo
 .top-email{display:none;max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .top .btn{white-space:nowrap}
 @media(min-width:600px){.top-email{display:inline}}
+@media(max-width:599px){
+  .top{padding:10px 12px;gap:8px}
+  .top .logo{font-size:20px}
+  .top .logo em{display:none}
+  .top-right{gap:6px}
+  .top .btn.small{min-height:36px;padding:6px 10px;font-size:13px}
+}
+/* Tables marked .stack read as one card per row on phones (each cell carries data-label). */
+@media(max-width:599px){
+  table.stack thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  table.stack,table.stack tbody,table.stack tr,table.stack td{display:block;width:100%}
+  table.stack tr{border-bottom:1px solid var(--line);padding:10px 0}
+  table.stack td{border:0!important;padding:3px 0!important;text-align:left!important;white-space:normal!important;position:relative;overflow-wrap:anywhere}
+  table.stack td[data-label]{padding-left:108px!important;min-height:24px}
+  table.stack td[data-label]::before{content:attr(data-label);position:absolute;left:0;top:3px;width:100px;color:var(--muted);font-size:13px}
+  table.stack td:empty{display:none}
+}
 .shell{display:block}
 .main{max-width:1040px;margin:0 auto;padding:20px 14px 96px}
 .wrap{max-width:1000px;margin:0 auto;padding:20px 14px 40px}

@@ -183,21 +183,21 @@ export default async function Billing({ searchParams }) {
         <section className="card" aria-labelledby="payments">
           <h2 id="payments">Payments</h2>
           {payments.length === 0 ? (
-            <p className="muted">No payment yet. The plate itself is paid once when you order it; payments for Pro appear here.</p>
+            <p className="muted">No payment yet. Your online payments (plate orders and Pro) appear here.</p>
           ) : (
             <div className="table-wrap">
-              <table>
+              <table className="stack">
                 <thead><tr><th>Date</th><th>Location</th><th>For</th><th className="n">Amount</th><th>Status</th><th aria-label="Invoice" /></tr></thead>
                 <tbody>
                   {payments.map((p) => {
                     const [label, cls] = PAYMENT_STATUS[p.status] || [p.status, 'plain'];
                     return (
                       <tr key={p.id}>
-                        <td className="nowrap">{formatDate(p.paid_at || p.created_at)}</td>
-                        <td>{nameOf(p.business_id)}</td>
-                        <td>{p.description || 'ReviewLah Pro'}</td>
-                        <td className="n">{formatMoney(p.amount_cents, p.currency)}</td>
-                        <td><span className={`badge ${cls}`}>{label.toUpperCase()}</span></td>
+                        <td data-label="Date" className="nowrap">{formatDate(p.paid_at || p.created_at)}</td>
+                        <td data-label="Location">{nameOf(p.business_id)}</td>
+                        <td data-label="For">{p.description || 'ReviewLah Pro'}</td>
+                        <td data-label="Amount" className="n">{formatMoney(p.amount_cents, p.currency)}</td>
+                        <td data-label="Status"><span className={`badge ${cls}`}>{label.toUpperCase()}</span></td>
                         <td>{p.invoice_url && <a href={p.invoice_url} target="_blank" rel="noopener noreferrer">Invoice</a>}</td>
                       </tr>
                     );

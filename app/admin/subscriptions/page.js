@@ -25,20 +25,20 @@ export default async function Subscriptions({ searchParams }) {
       <section className="card">
         {rows.length === 0 ? <p className="muted">No subscription yet. Switch Pro on manually from a customer page, or wait for the first online payment.</p> : (
           <div className="table-wrap">
-            <table>
+            <table className="stack">
               <thead><tr><th>Location</th><th>Customer</th><th>Status</th><th>Source</th><th>Price</th><th>Period end</th><th>Started</th></tr></thead>
               <tbody>
                 {rows.map((s) => {
                   const [label, cls] = STATUS[s.status] || [s.status, 'plain'];
                   return (
                     <tr key={s.id}>
-                      <td>{s.business_name}</td>
-                      <td><a href={`/admin/customers/${s.company_id}`}>{s.company_name}</a><div className="muted break">{s.owner_email || ''}</div></td>
-                      <td><span className={`badge ${cls}`}>{label}</span>{s.cancel_at_period_end && s.status !== 'canceled' ? <div className="muted">Renewal off</div> : null}</td>
-                      <td>{s.provider === 'manual' ? 'Manual' : s.provider}</td>
-                      <td className="nowrap">{s.provider === 'manual' ? 'Free' : PRO_PRICES[s.billing_interval]?.short || ''}</td>
-                      <td className="nowrap">{s.current_period_end ? formatDate(s.current_period_end) : 'No end date'}</td>
-                      <td className="nowrap">{formatDate(s.created_at)}</td>
+                      <td data-label="Location">{s.business_name}</td>
+                      <td data-label="Customer"><a href={`/admin/customers/${s.company_id}`}>{s.company_name}</a><div className="muted break">{s.owner_email || ''}</div></td>
+                      <td data-label="Status"><span className={`badge ${cls}`}>{label}</span>{s.cancel_at_period_end && s.status !== 'canceled' ? <div className="muted">Renewal off</div> : null}</td>
+                      <td data-label="Source">{s.provider === 'manual' ? 'Manual' : s.provider}</td>
+                      <td data-label="Price" className="nowrap">{s.provider === 'manual' ? 'Free' : PRO_PRICES[s.billing_interval]?.short || ''}</td>
+                      <td data-label="Period end" className="nowrap">{s.current_period_end ? formatDate(s.current_period_end) : 'No end date'}</td>
+                      <td data-label="Started" className="nowrap">{formatDate(s.created_at)}</td>
                     </tr>
                   );
                 })}
