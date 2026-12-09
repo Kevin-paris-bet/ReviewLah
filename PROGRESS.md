@@ -75,6 +75,10 @@ Dernière mise à jour : 18 nov. 2026 — migrations appliquées en production ;
 - Bandeau « Private preview » retiré, textes de prévisualisation nettoyés, formulaire « Setup » relié au checkout.
 - Test réel le 8 déc. (code promo 100 % `RLTEST100`, une utilisation) : commande Pro + 1 plaque → client, lieu, plaque GDSDU, Pro, paiement et 2 emails OK. Abonnement test arrêté, plaque supprimée, commande marquée « TEST - nothing shipped ».
 
+### Emails de connexion (9 déc. 2026)
+
+- Supabase envoyait les emails de connexion avec son serveur intégré, limité à environ 2 par heure : « Too many attempts » bloquait la connexion. L'envoi passe maintenant par Resend : SMTP `smtp.resend.com:465`, utilisateur `resend`, mot de passe = clé Resend « Supabase SMTP » (envoi seul, domaine reviewlah.my), expéditeur `ReviewLah <hello@reviewlah.my>`. Limite : 100 emails par heure, 60 s minimum entre deux emails à la même personne. Envoi vérifié.
+
 ## Phase 5 — ce qui est fait
 
 - `/admin` : chiffres clés et **un seul formulaire** pour créer entreprise + lieu + plaques (+ Pro manuel). Les codes et les deux adresses à programmer (NFC, QR) s'affichent sur la page suivante.
