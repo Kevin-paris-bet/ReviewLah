@@ -2,18 +2,18 @@
 
 Mis à jour à chaque étape. Pour reprendre dans une nouvelle conversation : « reprends depuis PROGRESS.md ».
 
-Dernière mise à jour : 18 nov. 2026 — migrations appliquées en production ; les 7 phases sont livrées côté code. Il reste des actions de ta part (migrations, variables, clés Airwallex, accès Google) : voir la fin du fichier.
+Dernière mise à jour : 9 déc. 2026 — audit complet (site, commande, dashboards, admin, mobile et ordinateur, services en production) ; corrections publiées. Voir « Audit complet (9 déc. 2026) ».
 
 ## Où on en est
 
 | Phase | Contenu | État |
 | --- | --- | --- |
-| 1 | Données et performances | Code livré. Migrations 0001–0004 à appliquer en production |
+| 1 | Données et performances | Livré. Migrations 0001–0006 appliquées en production |
 | 2 | Dashboard Basic | Livré |
 | 3 | Dashboard Pro (hors Google) | Livré |
 | 4 | Abonnement et paiement | Livré et validé en mode test Stripe le 29 nov. (paiement, Pro, facture, emails, annulation, reprise, fin immédiate admin). Passé en live le 29 nov. et validé par un vrai paiement (RM29, Pro activé, webhook live reçu, abonnement arrêté depuis l’admin, paiement à rembourser dans Stripe). Limite : un remboursement fait dans Stripe ne change pas le statut « PAID » côté site |
 | 5 | Admin | Livré |
-| 6 | Google Business Profile (GBP_ENABLED) | Livré, désactivé par défaut. À valider avec la vraie API quand Google donne l'accès |
+| 6 | Google Business Profile (GBP_ENABLED) | Livré et activé. Testé avec la vraie API ; application Google publiée (« In production ») le 9 déc. |
 | 7 | Finitions et checklist | Livré |
 
 ## Phase 1 — ce qui est fait
@@ -78,6 +78,15 @@ Dernière mise à jour : 18 nov. 2026 — migrations appliquées en production ;
 ### Emails de connexion (9 déc. 2026)
 
 - Supabase envoyait les emails de connexion avec son serveur intégré, limité à environ 2 par heure : « Too many attempts » bloquait la connexion. L'envoi passe maintenant par Resend : SMTP `smtp.resend.com:465`, utilisateur `resend`, mot de passe = clé Resend « Supabase SMTP » (envoi seul, domaine reviewlah.my), expéditeur `ReviewLah <hello@reviewlah.my>`. Limite : 100 emails par heure, 60 s minimum entre deux emails à la même personne. Envoi vérifié.
+- Modèles d'email Supabase (Authentication > Emails) refaits : « Magic link or OTP » et « Confirm sign up » pointent vers `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email` et contiennent le code `{{ .Token }}` (8 chiffres, valable 1 h) ; « Change email address » pointe vers `…&type=email_change`. Avant, le lien ne marchait que dans le navigateur qui l'avait demandé (sinon « lien expiré »). La page `/login` affiche directement le champ du code. Le changement d'email demande une confirmation sur l'ancienne et la nouvelle adresse (réglage Supabase « Secure email change ») : les messages le disent.
+
+### Audit complet (9 déc. 2026)
+
+Vérifié : 182 tests, smoke complet (paiement, commande, remboursement, Google, sécurité), 92 vues mobile (390 px) et ordinateur sans débordement ni erreur console ni image cassée, les emails de commande et de facturation sur téléphone ; en production : toutes les pages publiques, admin et dashboard (mobile et ordinateur), fonctions Vercel (0 % d'erreur), cron quotidien actif, webhooks Stripe live (0 échec), domaine Resend vérifié et emails tous délivrés, Supabase (les alertes restantes sont voulues : fonctions admin protégées par un contrôle du rôle, 3 fonctions publiques prévues), redirection reviewlah.my → www.
+
+Corrigé : tableaux admin et paiements lisibles sur téléphone (une carte par ligne) ; barre du haut admin trop large sur téléphone ; textes du site qui annonçaient encore comme « planned » les alertes d'avis, brouillons IA et résumé mensuel (déjà en ligne) ; espaces manquants dans des titres sur téléphone ; chiffre du panier décentré ; lien de connexion qui ne marchait pas sur un autre appareil.
+
+À savoir : « Boost your reviews by 5x in the first 28 days » sur l'accueil est une promesse chiffrée sans source (à justifier ou adoucir) ; le paiement test ZKPGORA2 remboursé dans Stripe reste « PAID » côté site (remboursé avant que la synchro des remboursements existe ; les prochains se mettent à jour) ; la commande test garde le code de plaque supprimé GDSDU dans son historique ; les tableaux de comparaison du site défilent horizontalement sur téléphone (voulu) ; le cron Vercel est au format « Legacy » (fonctionne, migration vers Schedules un jour).
 
 ## Phase 5 — ce qui est fait
 
@@ -134,9 +143,9 @@ Sauvegarde avant migration : export complet des tables `plates`, `scans`, `admin
 
 1. ~~Appliquer les migrations~~ : fait le 18 nov. 2026.
 2. **Créer les variables d'environnement** du bloc 1 de `docs/ENVIRONMENT.md` dans Vercel, puis redéployer.
-3. **Supabase > Authentication** : vérifier que `https://www.reviewlah.my/auth/callback` et `https://www.reviewlah.my/auth/confirm` sont dans les Redirect URLs, et que le modèle d'email « Magic Link » contient bien le code `{{ .Token }}` si tu veux la saisie du code à 6 chiffres.
+3. ~~Supabase > Authentication, modèles d'email~~ : fait le 9 déc. 2026.
 4. **Dérouler `docs/TEST-CHECKLIST.md`** (parties A à D) avec ta plaque.
-5. **Airwallex**, quand ils ont répondu : bloc 2 de `docs/ENVIRONMENT.md`, d'abord en sandbox, puis partie E de la checklist.
-6. **Google**, quand l'accès est accordé : bloc 3 de `docs/ENVIRONMENT.md`, vidéo (`docs/google-oauth-demo-video.md`), partie F de la checklist.
+5. ~~Airwallex~~ : refusé, remplacé par Stripe (live depuis le 29 nov. 2026).
+6. ~~Google~~ : accès accordé, variables en place, vidéo publiée, application publiée le 9 déc. 2026.
 7. **Faire relire `/privacy` et `/terms`** (vente en ligne ouverte : à faire en priorité) par un juriste et renseigner `LEGAL_ENTITY_NAME`, `LEGAL_ENTITY_ADDRESS`, `LEGAL_GOVERNING_LAW`. La loi PDPA demande aussi un avis en malais : à faire traduire.
-8. Le site affiche encore le bandeau « Private preview · Orders not open yet » et un tunnel de commande de démonstration : à ouvrir quand tu vends.
+8. ~~Bandeau « Private preview » et tunnel de démonstration~~ : remplacés par la vraie commande Stripe le 8 déc. 2026.
