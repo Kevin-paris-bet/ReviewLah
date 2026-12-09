@@ -11,7 +11,7 @@ Dernière mise à jour : 9 déc. 2026 — audit complet (site, commande, dashboa
 | 1 | Données et performances | Livré. Migrations 0001–0006 appliquées en production |
 | 2 | Dashboard Basic | Livré |
 | 3 | Dashboard Pro (hors Google) | Livré |
-| 4 | Abonnement et paiement | Livré et validé en mode test Stripe le 29 nov. (paiement, Pro, facture, emails, annulation, reprise, fin immédiate admin). Passé en live le 29 nov. et validé par un vrai paiement (RM29, Pro activé, webhook live reçu, abonnement arrêté depuis l’admin, paiement à rembourser dans Stripe). Limite : un remboursement fait dans Stripe ne change pas le statut « PAID » côté site |
+| 4 | Abonnement et paiement | Livré et validé en mode test Stripe le 29 nov. (paiement, Pro, facture, emails, annulation, reprise, fin immédiate admin). Passé en live le 29 nov. et validé par un vrai paiement (RM29, Pro activé, webhook live reçu, abonnement arrêté depuis l’admin, paiement à rembourser dans Stripe). Un remboursement complet fait dans Stripe passe le paiement en « REFUNDED » côté site (depuis le 8 déc.) |
 | 5 | Admin | Livré |
 | 6 | Google Business Profile (GBP_ENABLED) | Livré et activé. Testé avec la vraie API ; application Google publiée (« In production ») le 9 déc. |
 | 7 | Finitions et checklist | Livré |
@@ -39,7 +39,7 @@ Dernière mise à jour : 9 déc. 2026 — audit complet (site, commande, dashboa
 - **Comparaison** (`/dashboard/compare`) : lieux et plaques côte à côte.
 - **Page de liens** (`/dashboard/links`, publique sur `/l/<slug>`) : le bouton d'avis Google est toujours le premier, identique pour tout le monde.
 - **Export CSV** (`/dashboard/export`) : en flux, heure de Malaisie.
-- **Connexion** : lien email, plus saisie du code à 6 chiffres si l'email est ouvert sur un autre appareil.
+- **Connexion** : lien email (marche sur n'importe quel appareil) ou code à 8 chiffres saisi sur la page `/login`.
 - **Vérification des pages** (`npm run smoke:app`) : toutes les pages sont rendues contre une base locale (le vrai SQL), pour le patron, un second client, un nouveau login, l'admin et un visiteur.
 
 - **Résumé mensuel par email** (Resend) : envoyé le 1er du mois à 9 h (heure de Malaisie) aux clients qui ont au moins un lieu Pro. Scans, évolution par rapport au mois précédent, NFC / QR, meilleur jour, heure et jour de pointe, par plaque. Un client ne le reçoit qu'une fois par mois même si la tâche tourne plusieurs fois (`email_log`). Désactivable dans Compte.
@@ -95,7 +95,7 @@ Corrigé : tableaux admin et paiements lisibles sur téléphone (une carte par l
 - `/admin/plates`, `/admin/subscriptions`, `/admin/support`, `/admin/system` (quelles variables sont configurées, sans jamais afficher leur valeur ; derniers webhooks ; derniers emails).
 - Un non-admin est renvoyé vers son dashboard ; chaque fonction SQL revérifie le rôle admin.
 
-## Phase 6 — ce qui est fait (invisible tant que `GBP_ENABLED` n'est pas `true`)
+## Phase 6 — ce qui est fait (`GBP_ENABLED` = `true` en production)
 
 - **Connect Google** (`/dashboard/google`) : OAuth web, scope `business.manage` uniquement, retour sur `/api/google/callback` avec contrôle du `state`, jeton chiffré (AES-256-GCM, clé `TOKEN_ENCRYPTION_KEY`) dans une table illisible par l'API. Jamais de mot de passe Google.
 - **Choix des lieux** : le patron associe une fiche Google à chaque lieu Pro ; la fiche est revérifiée chez Google avant d'être liée.
@@ -107,7 +107,7 @@ Corrigé : tableaux admin et paiements lisibles sur téléphone (une carte par l
 - **`/privacy` et `/terms`** : pages publiques, liées depuis le pied de page du site.
 - **Script de la vidéo de démo** : `docs/google-oauth-demo-video.md`.
 
-Limite à connaître : le code Google et Airwallex suit la documentation publique et est couvert par des tests avec des réponses simulées, mais n'a jamais parlé aux vraies API (pas de clés). Prévoir une passe de validation à l'arrivée des accès.
+Le code Google a été validé avec la vraie API (connexion, import des avis) ; le code Airwallex n'est plus utilisé.
 
 ## Phase 7 — finitions
 
@@ -142,7 +142,7 @@ Sauvegarde avant migration : export complet des tables `plates`, `scans`, `admin
 ## Actions attendues de ta part
 
 1. ~~Appliquer les migrations~~ : fait le 18 nov. 2026.
-2. **Créer les variables d'environnement** du bloc 1 de `docs/ENVIRONMENT.md` dans Vercel, puis redéployer.
+2. ~~Variables d'environnement Vercel~~ : en place (voir `/admin/system`).
 3. ~~Supabase > Authentication, modèles d'email~~ : fait le 9 déc. 2026.
 4. **Dérouler `docs/TEST-CHECKLIST.md`** (parties A à D) avec ta plaque.
 5. ~~Airwallex~~ : refusé, remplacé par Stripe (live depuis le 29 nov. 2026).
