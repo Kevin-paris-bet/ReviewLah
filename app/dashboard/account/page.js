@@ -73,7 +73,7 @@ export default async function Account({ searchParams }) {
           </div>
           <Submit className="btn out" pending="Sending…">Change email</Submit>
         </form>
-        <p className="hint">We send a confirmation link to the new address. Nothing changes until you click it.</p>
+        <p className="hint">We send a confirmation link to your current address and to the new one. Nothing changes until both are clicked.</p>
       </section>
 
       <section className="card">

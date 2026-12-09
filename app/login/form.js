@@ -6,7 +6,7 @@ export function LoginForm({ next, expired }) {
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [state, setState] = useState('idle'); // idle | sending | sent
-  const [message, setMessage] = useState(expired ? 'This login link has expired or was already used. Ask for a new one.' : '');
+  const [message, setMessage] = useState(expired ? 'This login link has expired or was already used. Ask for a new one below.' : '');
   const [verifying, setVerifying] = useState(false);
 
   async function submit(e) {
@@ -47,17 +47,14 @@ export function LoginForm({ next, expired }) {
       {message && <div className="err" role="alert">{message}</div>}
       {state === 'sent' ? (
         <>
-          <div className="ok" role="status">Check your inbox: we sent a login link to {email}.</div>
-          <details>
-            <summary className="linkbtn" style={{ listStyle: 'none' }}>The email shows a 6-digit code? Enter it here</summary>
-            <form onSubmit={verify} style={{ marginTop: 12 }}>
-              <div className="field">
-                <label htmlFor="code">Code from the email</label>
-                <input id="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6,8}" required value={code} onChange={(e) => setCode(e.target.value)} />
-              </div>
-              <button className="btn" type="submit" disabled={verifying}>{verifying ? 'Checking…' : 'Log in with this code'}</button>
-            </form>
-          </details>
+          <div className="ok" role="status">Check your inbox: we sent a login link and a code to {email}. The link works on any device.</div>
+          <form onSubmit={verify} style={{ marginTop: 14 }}>
+            <div className="field">
+              <label htmlFor="code">Or type the code from the email</label>
+              <input id="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6,8}" maxLength={8} required value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />
+            </div>
+            <button className="btn" type="submit" disabled={verifying}>{verifying ? 'Checking…' : 'Log in with this code'}</button>
+          </form>
           <p className="muted" style={{ marginTop: 14 }}>
             Nothing received after two minutes? Check your spam folder, or{' '}
             <button type="button" className="linkbtn" onClick={() => setState('idle')}>send it again</button>.

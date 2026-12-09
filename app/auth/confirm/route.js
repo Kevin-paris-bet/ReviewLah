@@ -14,7 +14,7 @@ export async function GET(request) {
   const { searchParams, origin } = new URL(request.url);
   const tokenHash = searchParams.get('token_hash');
   const type = searchParams.get('type') || 'email';
-  const next = safeNextPath(searchParams.get('next'), type === 'email_change' ? '/dashboard/account?ok=account' : '/dashboard');
+  const next = safeNextPath(searchParams.get('next'), type === 'email_change' ? '/dashboard/account?ok=email_confirmed' : '/dashboard');
   if (tokenHash && TYPES.has(type)) {
     const supabase = await createClient();
     const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
