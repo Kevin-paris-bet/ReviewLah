@@ -18,6 +18,7 @@ export function NavLinks({ items, footer }) {
           <a key={item.href} href={item.href} className={item.desk ? 'desk' : undefined} aria-current={active ? 'page' : undefined}>
             <Icon name={item.icon} />
             <span>{item.text}</span>
+            {item.badge ? <span className="nav-badge" aria-label={`${item.badge} waiting`}>{item.badge}</span> : null}
           </a>
         );
       })}

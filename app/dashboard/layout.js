@@ -6,13 +6,22 @@ import { signOut } from './actions';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: { default: 'Dashboard', template: '%s — ReviewLah.my' } };
 
+// Reviews waiting for a reply on the caller's own Pro locations (an admin sees only theirs too).
+async function waitingReplies(data) {
+  const ids = data.proBusinesses.map((b) => b.id);
+  if (ids.length === 0) return 0;
+  const { data: rows, error } = await data.supabase.from('google_reviews').select('id').in('business_id', ids).is('reply_comment', null).limit(100);
+  return error ? 0 : (rows || []).length;
+}
+
 export default async function DashboardLayout({ children }) {
   const data = await loadDashboard();
   const google = gbpEnabled();
+  const waiting = google ? await waitingReplies(data) : 0;
   const items = [
     { href: '/dashboard', text: 'Overview', icon: 'home', exact: true, also: ['/dashboard/locations'] },
     { href: '/dashboard/analytics', text: 'Analytics', icon: 'chart', also: ['/dashboard/compare'] },
-    ...(google ? [{ href: '/dashboard/reviews', text: 'Reviews', icon: 'star', also: ['/dashboard/google'] }] : []),
+    ...(google ? [{ href: '/dashboard/reviews', text: 'Reviews', icon: 'star', also: ['/dashboard/google'], badge: waiting > 99 ? '99+' : waiting || null }] : []),
     { href: '/dashboard/links', text: 'Links', icon: 'link', desk: google },
     { href: '/dashboard/billing', text: 'Plan', icon: 'card' },
     { href: '/dashboard/account', text: 'Account', icon: 'user' },

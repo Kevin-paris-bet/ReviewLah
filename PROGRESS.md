@@ -2,7 +2,7 @@
 
 Mis à jour à chaque étape. Pour reprendre dans une nouvelle conversation : « reprends depuis PROGRESS.md ».
 
-Dernière mise à jour : 9 déc. 2026 — audit complet (site, commande, dashboards, admin, mobile et ordinateur, services en production) ; corrections publiées. Voir « Audit complet (9 déc. 2026) ».
+Dernière mise à jour : 10 déc. 2026 — Pro amélioré (accueil, analytics, avis, email mensuel). Voir « Pro amélioré (10 déc. 2026) ».
 
 ## Où on en est
 
@@ -87,6 +87,15 @@ Vérifié : 182 tests, smoke complet (paiement, commande, remboursement, Google,
 Corrigé : tableaux admin et paiements lisibles sur téléphone (une carte par ligne) ; barre du haut admin trop large sur téléphone ; textes du site qui annonçaient encore comme « planned » les alertes d'avis, brouillons IA et résumé mensuel (déjà en ligne) ; espaces manquants dans des titres sur téléphone ; chiffre du panier décentré ; lien de connexion qui ne marchait pas sur un autre appareil.
 
 À savoir : « Boost your reviews by 5x in the first 28 days » sur l'accueil est une promesse chiffrée sans source (à justifier ou adoucir) ; le paiement test ZKPGORA2 remboursé dans Stripe reste « PAID » côté site (remboursé avant que la synchro des remboursements existe ; les prochains se mettent à jour) ; la commande test garde le code de plaque supprimé GDSDU dans son historique ; les tableaux de comparaison du site défilent horizontalement sur téléphone (voulu) ; le cron Vercel est au format « Legacy » (fonctionne, migration vers Schedules un jour).
+
+### Pro amélioré (10 déc. 2026)
+
+Validé par Kevin sur la planche avant / après, puis construit :
+- **Accueil** : total des scans gardé en haut (plus compact) ; par lieu Pro : « Since your plate » (avis Google par mois avant / depuis le premier scan, note Google et son évolution, graphique 6 mois), « To do » (avis à traiter, la note la plus basse d'abord ; plaque sans scan depuis 7 jours), « Last 30 days » (scans, nouveaux avis, part de chaque plaque). Nombre d'avis en attente sur l'onglet Reviews.
+- **Analytics** : avec Google, 4 chiffres clés (nouveaux avis, note Google, taux de réponse, scans) ; « Scans per day » gardé ; nouveau « Scans and new reviews, week by week » (12 semaines) ; « What to do this week » (3 conseils tirés des chiffres) ; « How customers open your review page » avec les nombres NFC et QR (le lien direct n'apparaît qu'en note s'il y en a) ; plaques en barres ; jours et heures de pointe comme avant.
+- **Avis** : note officielle Google en tête, « What customers say » (thèmes résumés par l'IA, une fois par semaine par lieu au plus, sans les noms), onglet « To reply » par défaut avec la note la plus basse en premier, réponse repliée, brouillon IA au choix English ou Bahasa Malaysia (le chinois n'est plus proposé ; la langue de l'avis est suggérée).
+- **Email mensuel** : objet et titre sur les nouveaux avis, comparaison avec la moyenne d'avant la plaque, bouton « Reply now », puis toutes les données des plaques (scans, NFC, QR, meilleur jour, jour et heure de pointe, total, chaque plaque) et un conseil du mois.
+- Aucune migration SQL : tout est calculé à partir des données existantes. Politique de confidentialité mise à jour (résumé des thèmes).
 
 ## Phase 5 — ce qui est fait
 

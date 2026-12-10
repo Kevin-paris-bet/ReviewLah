@@ -1,7 +1,11 @@
 import { loadDashboard, plateName } from '../../lib/dashboard';
-import { timeAgo, formatDate } from '../../lib/time';
+import { timeAgo, formatDate, klParts } from '../../lib/time';
+import { gbpEnabled } from '../../lib/env';
+import { loadReviewData, loadReviewDetail } from '../../lib/review-data';
+import { reviewWindow } from '../../lib/insights';
+import { SincePlate, TodoCard, PlateShares } from '../ui/insights';
 import { PRO_FEATURES, PRO_PRICES } from '../../lib/plans';
-import { Flash, PlanBadge, Delta, Empty } from '../ui/parts';
+import { Flash, PlanBadge, Delta, Empty, Stat } from '../ui/parts';
 import { Icon } from '../ui/icons';
 
 export const metadata = { title: 'Overview' };
@@ -15,17 +19,39 @@ function NoPlates({ email }) {
   );
 }
 
+function greeting(name) {
+  const hour = klParts().hour;
+  const part = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  const first = String(name || '').trim().split(/\s+/)[0];
+  return first ? `${part}, ${first}` : part;
+}
+
+// Everything a Pro location's overview needs. A failure here never breaks the page: the block is left out.
+async function proInsights(data, b, google) {
+  const [stats, reviews] = await Promise.all([
+    data.supabase.rpc('scan_stats', { p_business_id: b.id, p_days: 30, p_plate_id: null }).then((r) => (r.error ? null : r.data)),
+    google ? loadReviewData(data.supabase, b.id, { plateIds: b.plates.map((p) => p.id) }).catch((e) => { console.error('[overview] reviews', e?.message); return null; }) : null,
+  ]);
+  const top = reviews?.linked && reviews.unreplied.length ? await loadReviewDetail(data.supabase, reviews.unreplied[0].id).catch(() => null) : null;
+  return { stats, reviews, top };
+}
+
 export default async function Overview({ searchParams }) {
   const sp = await searchParams;
   const data = await loadDashboard();
   const { businesses } = data;
   const basic = businesses.filter((b) => !b.is_pro);
   const many = businesses.length > 1;
+  const google = gbpEnabled();
+  const insights = Object.fromEntries(await Promise.all(
+    businesses.filter((b) => b.is_pro).map(async (b) => [b.id, await proInsights(data, b, google)]),
+  ));
 
   return (
     <>
       <div className="page-head">
         <div>
+          <p className="greet">{greeting(data.company?.contact_name)}</p>
           <h1>Your business, at a glance.</h1>
           <p className="muted">A scan means someone tapped or scanned your plate. It does not prove that a review was posted.</p>
         </div>
@@ -35,9 +61,11 @@ export default async function Overview({ searchParams }) {
       {businesses.length === 0 && <NoPlates email={data.user.email} />}
 
       {businesses.length > 0 && (
-        <div className="card">
-          <span className="muted">Total scans, all time{many ? ', all locations' : ''}</span>
-          <span className="num hero-num">{data.totalScans.toLocaleString('en-MY')}</span>
+        <div className="card total-strip">
+          <div>
+            <span className="muted">{`Total scans, all time${many ? ', all locations' : ''}`}</span>
+            <span className="num" style={{ display: 'block' }}>{data.totalScans.toLocaleString('en-MY')}</span>
+          </div>
           <span className="muted">
             {data.lastScanAt ? `Last scan ${timeAgo(data.lastScanAt)}.` : 'No scan yet. Place your plate where customers pay or wait.'}
             {many ? ` ${businesses.length} locations, ${data.plates.length} plates.` : data.plates.length > 1 ? ` ${data.plates.length} plates.` : ''}
@@ -45,7 +73,9 @@ export default async function Overview({ searchParams }) {
         </div>
       )}
 
-      {businesses.map((b) => (
+      {businesses.map((b) => (b.is_pro ? (
+        <ProLocation key={b.id} b={b} info={insights[b.id]} google={google} />
+      ) : (
         <section className="card" key={b.id} aria-label={b.name}>
           <div className="card-head">
             <div>
@@ -111,7 +141,7 @@ export default async function Overview({ searchParams }) {
             </div>
           ) : null}
         </section>
-      ))}
+      )))}
 
       {basic.length > 0 && (
         <section className="card blue" aria-label="ReviewLah Pro">
@@ -127,5 +157,57 @@ export default async function Overview({ searchParams }) {
         </section>
       )}
     </>
+  );
+}
+
+function ProLocation({ b, info, google }) {
+  const stats = info?.stats;
+  const reviews = info?.reviews;
+  const win = reviews?.linked ? reviewWindow(reviews.reviews) : null;
+  const plates = stats?.plates?.length ? stats.plates : b.plates.map((p) => ({ ...p, total: p.total_scans }));
+  return (
+    <section aria-label={b.name}>
+      <div className="loc-head">
+        <div className="who">
+          <h2>{b.name}</h2>
+          <PlanBadge pro />
+          <span className="muted" style={{ fontSize: 13 }}>
+            {b.plates.length} {b.plates.length === 1 ? 'plate' : 'plates'}{b.last_scan_at ? ` · last tap ${timeAgo(b.last_scan_at)}` : ''}
+          </span>
+        </div>
+        <a className="btn out small" href={`/dashboard/locations/${b.id}`}>Manage</a>
+      </div>
+
+      {google && <SincePlate business={b} google={reviews} />}
+      <TodoCard business={b} google={reviews} top={info?.top} />
+
+      <section className="card" aria-labelledby={`last30-${b.id}`}>
+        <h3 id={`last30-${b.id}`}>Last 30 days</h3>
+        <div className="stats two">
+          <Stat label="Plate taps" value={(stats ? stats.total : b.recent?.d30 ?? 0).toLocaleString('en-MY')}>
+            <span className="sub"><Delta current={stats ? stats.total : b.recent?.d30} previous={stats ? stats.prev.total : b.recent?.d30_prev} /> vs the 30 days before</span>
+          </Stat>
+          {win ? (
+            <Stat label="New Google reviews" value={win.count}>
+              <span className="sub"><Delta current={win.count} previous={win.previous} /> vs the 30 days before</span>
+            </Stat>
+          ) : (
+            <Stat label="Last 7 days" value={b.recent?.d7 ?? 0}>
+              <span className="sub"><Delta current={b.recent?.d7} previous={b.recent?.d7_prev} /> vs the 7 days before</span>
+            </Stat>
+          )}
+        </div>
+        {plates.length > 0 ? (
+          <div style={{ marginTop: 12 }}>
+            {plates.length > 1 && <p className="muted" style={{ margin: '0 0 2px', fontSize: 13 }}>{`Taps by plate${stats ? ', last 30 days' : ', all time'}`}</p>}
+            <PlateShares plates={plates} />
+          </div>
+        ) : <p className="muted" style={{ marginTop: 12 }}>No plate registered for this location yet.</p>}
+        <div className="row" style={{ marginTop: 14 }}>
+          <a className="btn small" href={`/dashboard/analytics?location=${b.id}`}><Icon name="chart" /> View analytics</a>
+          <a className="btn out small" href={`/dashboard/links?location=${b.id}`}><Icon name="link" /> Links page</a>
+        </div>
+      </section>
+    </section>
   );
 }

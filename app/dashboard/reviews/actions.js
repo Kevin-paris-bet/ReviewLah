@@ -8,7 +8,7 @@ import { adminClient } from '../../../lib/supabase/admin';
 import { errorCode } from '../../../lib/dashboard';
 import { isUuid } from '../../../lib/validation';
 import { session, go, text } from '../../../lib/action-helpers';
-import { draftReply, DRAFT_LANGUAGES } from '../../../lib/ai/drafts';
+import { draftReply, OFFERED_LANGUAGES } from '../../../lib/ai/drafts';
 import { updateReply, deleteReply as deleteGoogleReply } from '../../../lib/google/api';
 import { accessTokenFor, loadConnection } from '../../../lib/google/sync';
 
@@ -38,7 +38,7 @@ async function loadReview(supabase, formData) {
 export async function generateDraft(formData) {
   const { supabase } = await session();
   const { review, business, back } = await loadReview(supabase, formData);
-  const language = DRAFT_LANGUAGES[text(formData, 'language', 5)] ? text(formData, 'language', 5) : 'en';
+  const language = OFFERED_LANGUAGES.includes(text(formData, 'language', 5)) ? text(formData, 'language', 5) : 'en';
   const draft = await draftReply({ rating: review.rating, comment: review.comment, businessName: business.name, language });
   if (!draft.ok) done(back, 'error', draft.error === 'ai_unavailable' ? 'ai_unavailable' : 'failed');
   const { error } = await supabase.rpc('save_reply_draft', { p_review_id: review.id, p_body: draft.text, p_language: language, p_source: 'ai', p_model: draft.model });

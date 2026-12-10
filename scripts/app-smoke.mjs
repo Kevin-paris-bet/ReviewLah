@@ -81,6 +81,16 @@ function startFakeStripe() {
         return send(200, { id: 'sub_smoke_order', object: 'subscription', status: 'active', customer: 'cus_smoke_order', cancel_at_period_end: false,
           items: { data: [{ current_period_start: now, current_period_end: now + 30 * 86400, price: { recurring: { interval: 'month' } } }] }, metadata: {} });
       }
+      // Stand-in for the Claude API (review topics and reply drafts).
+      if (req.method === 'POST' && req.url === '/v1/messages') {
+        let body = {};
+        try { body = JSON.parse(raw); } catch { /* empty */ }
+        const themes = String(body.system || '').includes('list what customers mention most');
+        const text = themes
+          ? '{"liked":[{"topic":"Kopi","reviews":[1,2]},{"topic":"Friendly staff","reviews":[3,4]}],"issues":[{"topic":"Waiting time","reviews":[2,5]},{"topic":"Parking","reviews":[5]}]}'
+          : 'Thank you for your visit. We are glad you enjoyed it.';
+        return send(200, { model: 'claude-test', content: [{ type: 'text', text }] });
+      }
       return send(404, { error: { message: 'not found', code: 'resource_missing' } });
     });
   });
@@ -113,7 +123,7 @@ async function main() {
     await sleep(500);
     const gbpEnv = {
       ...env, GBP_ENABLED: 'true', GOOGLE_CLIENT_ID: 'dev.apps.googleusercontent.com', GOOGLE_CLIENT_SECRET: 'dev-google-secret',
-      TOKEN_ENCRYPTION_KEY: 'a'.repeat(64), GOOGLE_PUBSUB_SERVICE_ACCOUNT: 'push@dev.iam.gserviceaccount.com', ANTHROPIC_API_KEY: 'dev-anthropic',
+      TOKEN_ENCRYPTION_KEY: 'a'.repeat(64), GOOGLE_PUBSUB_SERVICE_ACCOUNT: 'push@dev.iam.gserviceaccount.com', ANTHROPIC_API_KEY: 'dev-anthropic', ANTHROPIC_API_URL: 'http://127.0.0.1:3997',
     };
     app = spawn(process.execPath, [NEXT_BIN, 'start', '-p', String(PORT)], { env: gbpEnv, stdio: ['ignore', 'pipe', 'pipe'] });
     app.stderr.on('data', (chunk) => { stderr += chunk; });

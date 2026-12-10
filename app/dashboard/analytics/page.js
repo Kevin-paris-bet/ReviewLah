@@ -2,7 +2,11 @@ import { loadDashboard, pickBusiness, plateName } from '../../../lib/dashboard';
 import { groupWeekly, peakHour, peakWeekday, dayParts, dailyAverage, bestDay, share } from '../../../lib/stats';
 import { formatDay, formatMonth, weekdayName, hourLabel, addDays } from '../../../lib/time';
 import { Flash, Delta, Seg, ProLock, Empty, Stat } from '../../ui/parts';
-import { ColumnChart, HBars, SplitBar } from '../../ui/charts';
+import { ColumnChart, HBars, SplitBar, TableView } from '../../ui/charts';
+import { gbpEnabled } from '../../../lib/env';
+import { loadReviewData } from '../../../lib/review-data';
+import { plateEffect, reviewWindow, replyStats, weeklyTapsAndReviews, suggestions } from '../../../lib/insights';
+import { PlateShares } from '../../ui/insights';
 import { SelectNav } from '../../ui/client';
 import { Icon } from '../../ui/icons';
 
@@ -67,6 +71,18 @@ export default async function Analytics({ searchParams }) {
 
   const { data: stats, error } = await data.supabase.rpc('scan_stats', { p_business_id: b.id, p_days: days, p_plate_id: plate?.id ?? null });
   if (error) throw new Error(`scan_stats: ${error.message}`);
+  // Google reviews of the location (when connected) and 90 days of location-wide scans for the weekly view.
+  const [reviews, stats90] = await Promise.all([
+    gbpEnabled() ? loadReviewData(data.supabase, b.id, { plateIds: b.plates.map((p) => p.id) }).catch((e) => { console.error('[analytics] reviews', e?.message); return null; }) : null,
+    days === 90 && !plate ? stats : data.supabase.rpc('scan_stats', { p_business_id: b.id, p_days: 90, p_plate_id: null }).then((r) => (r.error ? null : r.data)),
+  ]);
+  const linked = Boolean(reviews?.linked);
+  const win = linked ? reviewWindow(reviews.reviews, { days }) : null;
+  const replies = linked ? replyStats(reviews.reviews) : null;
+  const effect = linked ? plateEffect({ reviews: reviews.reviews, firstTapAt: reviews.firstTapAt, complete: reviews.complete, googleRating: reviews.location?.average_rating, googleTotal: reviews.location?.total_review_count }) : null;
+  const weeks = linked && stats90 ? weeklyTapsAndReviews(stats90.daily, reviews.reviews, { today: stats90.end }) : null;
+  const lowUnreplied = linked ? reviews.unreplied.filter((r) => Number(r.rating) <= 3).length : 0;
+  const tips = suggestions({ stats, unreplied: linked ? replies.unreplied : null, lowUnreplied, plateName: (p) => p.label || `Plate ${p.code}` });
 
   const range = `${formatDay(stats.start)} to ${formatDay(stats.end, { year: true })}`;
   const prevRange = `${formatDay(stats.prev_start)} to ${formatDay(stats.prev_end)}`;
@@ -115,6 +131,22 @@ export default async function Analytics({ searchParams }) {
         )}
       </div>
 
+      {linked ? (
+        <div className="stats">
+          <Stat label={`New Google reviews, ${days} days`} value={win.count}>
+            <span className="sub"><Delta current={win.count} previous={win.previous} /> vs {win.previous} the {days} days before</span>
+          </Stat>
+          <Stat label="Google rating" value={effect.ratingNow !== null ? `${effect.ratingNow.toFixed(1)} ★` : '–'}>
+            <span className="sub">{effect.ratingChange !== null && effect.state !== 'no_tap' ? `${effect.ratingChange > 0 ? '+' : effect.ratingChange < 0 ? '−' : ''}${Math.abs(effect.ratingChange).toFixed(1)} since your plate` : `${Number(effect.total || 0).toLocaleString('en-MY')} reviews on Google`}</span>
+          </Stat>
+          <Stat label="Reviews replied" value={replies.rate === null ? '–' : `${replies.rate}%`}>
+            <span className="sub">{replies.unreplied > 0 ? <>{replies.unreplied} waiting · <a href={`/dashboard/reviews?location=${b.id}&filter=unreplied`}>Reply</a></> : 'All caught up'}</span>
+          </Stat>
+          <Stat label={`Scans, last ${days} days`} value={stats.total.toLocaleString('en-MY')}>
+            <span className="sub"><Delta current={stats.total} previous={stats.prev.total} /> vs {stats.prev.total} ({prevRange})</span>
+          </Stat>
+        </div>
+      ) : (
       <div className="stats">
         <Stat label={`Scans, last ${days} days`} value={stats.total.toLocaleString('en-MY')}>
           <span className="sub"><Delta current={stats.total} previous={stats.prev.total} /> vs {stats.prev.total} ({prevRange})</span>
@@ -127,6 +159,7 @@ export default async function Analytics({ searchParams }) {
           <span className="sub"><Delta current={stats.qr} previous={stats.prev.qr} /> {share(stats.qr, stats.total)}% of scans</span>
         </Stat>
       </div>
+      )}
 
       <section className="card" style={{ marginTop: 16 }} aria-labelledby="over-time">
         <div className="card-head">
@@ -135,17 +168,67 @@ export default async function Analytics({ searchParams }) {
         </div>
         <ColumnChart points={points} caption={chartTitle} firstColumn={by === 'day' ? 'Day' : by === 'week' ? 'Week' : 'Month'} />
         {by === 'week' && points.some((p) => p.partial) && <p className="hint">Lighter bars are weeks cut by the start or the end of the period.</p>}
+        {linked && stats.total > 0 && <p className="hint">Average {average} scans a day{best ? `. Best day: ${formatDay(best.d, { weekday: true })} (${best.total})` : ''}.</p>}
       </section>
 
       <div className="grid2">
-        <section className="card" aria-labelledby="split">
-          <h2 id="split">NFC taps and QR scans</h2>
-          <p className="muted">How customers opened your review page, {range}.</p>
-          <SplitBar nfc={stats.nfc} qr={stats.qr} other={stats.other} />
-          {stats.other > 0 && <p className="hint">Direct link: the plate address was opened without tapping or scanning (for example typed or shared).</p>}
+        {weeks && (
+          <section className="card" aria-labelledby="weekly">
+            <h2 id="weekly">Scans and new reviews, week by week</h2>
+            <p className="muted">The last 12 weeks, all plates of {b.name}. Reviews come from Google.</p>
+            <p className="legend" style={{ marginTop: 10 }}><span><i className="k-nfc" />Plate scans</span><span><i className="k-rev" />New Google reviews</span></p>
+            <div className="wbars" role="img" aria-label={`Scans per week: ${weeks.map((w) => `${w.label} ${w.taps}`).join(', ')}`}>
+              {(() => {
+                const max = Math.max(1, ...weeks.map((w) => w.taps));
+                return weeks.map((w) => (
+                  <div key={w.key} className={`wbar${w.partial ? ' partial' : ''}`} title={`Week of ${formatDay(w.start)}: ${w.taps} scans, ${w.reviews} new reviews`}>
+                    <span>{w.taps}</span>
+                    <i style={{ height: `${Math.round((w.taps / max) * 120)}px` }} />
+                  </div>
+                ));
+              })()}
+            </div>
+            <div className="wrev" aria-hidden="true">
+              {weeks.map((w, i) => (
+                <span key={w.key}><b>{w.reviews}</b>{i % 3 === 0 ? w.label : '\u00a0'}</span>
+              ))}
+            </div>
+            <TableView columns={['Week of', 'Scans', 'New reviews']} rows={weeks.map((w) => [formatDay(w.start), w.taps, w.reviews])} />
+          </section>
+        )}
+
+        <section className="card" aria-labelledby="tips">
+          <h2 id="tips">What to do this week</h2>
+          {tips.length === 0 ? (
+            <p className="muted">Suggestions appear here once your plates have scans in this period.</p>
+          ) : (
+            <ol className="tips">
+              {tips.map((t, i) => (
+                <li key={t.key}><span className="no">{i + 1}</span><span>{t.text}{t.link && <> <a href={`/dashboard/reviews?location=${b.id}&filter=unreplied`}><strong>Reply now</strong></a></>}</span></li>
+              ))}
+            </ol>
+          )}
+          <p className="hint">Based on your scans{linked ? ' and Google reviews' : ''}, {range}.</p>
         </section>
 
-        <section className="card" aria-labelledby="weekdays">
+        <section className="card" aria-labelledby="split">
+          <h2 id="split">How customers open your review page</h2>
+          <p className="muted">NFC taps and QR scans, {range}.</p>
+          <SplitBar nfc={stats.nfc} qr={stats.qr} other={0} />
+          {stats.other > 0 && <p className="hint">{`Also ${stats.other} ${stats.other === 1 ? 'opening' : 'openings'} from a shared or typed link, included in your total scans.`}</p>}
+        </section>
+
+        {!plate && stats.plates.length > 1 && (
+          <section className="card" aria-labelledby="by-plate">
+            <div className="card-head" style={{ marginBottom: 4 }}>
+              <h2 id="by-plate">{`Plates, last ${days} days`}</h2>
+              <a className="btn quiet small" href={`/dashboard/compare?days=${days}`}>Compare</a>
+            </div>
+            <PlateShares plates={stats.plates} />
+          </section>
+        )}
+
+        <section className="card" aria-labelledby="weekdays" style={((weeks ? 1 : 0) + 2 + (!plate && stats.plates.length > 1 ? 1 : 0)) % 2 === 0 ? { gridColumn: '1 / -1' } : undefined}>
           <h2 id="weekdays">Busiest days of the week</h2>
           <p className="muted">{weekday ? `${weekday.name} is your busiest day (${weekday.count} scans).` : 'No scans in this period yet.'}</p>
           <HBars
@@ -177,35 +260,6 @@ export default async function Analytics({ searchParams }) {
           />
         </div>
       </section>
-
-      {stats.plates.length > 1 && (
-        <section className="card" aria-labelledby="by-plate">
-          <div className="card-head">
-            <h2 id="by-plate">By plate, last {days} days</h2>
-            <a className="btn quiet small" href={`/dashboard/compare?days=${days}`}>Compare everything</a>
-          </div>
-          <div className="table-wrap">
-            <table>
-              <thead><tr><th>Plate</th><th className="n">Scans</th><th className="n">Share</th><th className="n">vs before</th><th className="n">NFC</th><th className="n">QR</th></tr></thead>
-              <tbody>
-                {stats.plates.map((p) => {
-                  const all = stats.plates.reduce((sum, x) => sum + x.total, 0);
-                  return (
-                    <tr key={p.id}>
-                      <td><a href={href(base, { plate: p.id })}>{plateName(p)}</a>{!p.active && <> <span className="badge off">PAUSED</span></>}</td>
-                      <td className="n"><strong>{p.total}</strong></td>
-                      <td className="n">{share(p.total, all)}%</td>
-                      <td className="n"><Delta current={p.total} previous={p.prev} /></td>
-                      <td className="n">{p.nfc}</td>
-                      <td className="n">{p.qr}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
     </>
   );
 }

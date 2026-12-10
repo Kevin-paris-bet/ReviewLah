@@ -140,6 +140,8 @@ async function tableRequest(db, auth, request, url, body) {
       }
       const limit = Number(url.searchParams.get('limit'));
       if (limit > 0) sql += ` limit ${Math.floor(limit)}`;
+      const offset = Number(url.searchParams.get('offset'));
+      if (offset > 0) sql += ` offset ${Math.floor(offset)}`;
       rows = (await tx.query(sql, values)).rows;
     } else if (request.method === 'POST') {
       const list = Array.isArray(body) ? body : [body];

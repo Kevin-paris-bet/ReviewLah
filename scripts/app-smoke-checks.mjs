@@ -9,7 +9,8 @@ export default async function checks({ page, get, check, supabase, owner, other,
 
   // Basic dashboard
   await page('overview: owner sees both locations', '/dashboard', owner,
-    ['Your business, at a glance.', 'Kopi Corner Bangsar', 'Kopi Corner TTDI', 'It does not prove that a review was posted'], ['Salon Seri']);
+    ['Your business, at a glance.', 'Good ', 'Aisha', 'Total scans, all time, all locations', 'Kopi Corner Bangsar', 'Kopi Corner TTDI', 'It does not prove that a review was posted',
+      'To do', 'Last 30 days', 'Plate taps', 'Taps by plate, last 30 days', 'Counter', 'View analytics'], ['Salon Seri', 'Since your plate']);
   await page('overview: second customer sees only their location', '/dashboard', other, ['Salon Seri Mont Kiara'], ['Kopi Corner']);
   await page('overview: a login with no plate gets a clear explanation', '/dashboard', newcomer, ['No plate is linked to this email yet']);
   await page('location page', `/dashboard/locations/${bangsar.business_id}`, owner, ['Google review link', 'Change the link', 'Counter', 'go.reviewlah.my']);
@@ -20,7 +21,8 @@ export default async function checks({ page, get, check, supabase, owner, other,
 
   // Pro dashboard
   await page('analytics: 30 days by day', `/dashboard/analytics?location=${bangsar.business_id}`, owner,
-    ['Scans per day', 'NFC taps and QR scans', 'Busiest hours', 'Busiest days of the week', 'By plate', 'Export CSV', 'View as table']);
+    ['Scans per day', 'NFC taps and QR scans', 'How customers open your review page', 'Busiest hours', 'Busiest days of the week', 'Plates, last 30 days', 'What to do this week',
+      'is your busiest day', 'Export CSV', 'View as table', 'NFC taps', 'QR scans'], ['Scans and new reviews, week by week']);
   await page('analytics: 90 days by week', `/dashboard/analytics?location=${bangsar.business_id}&days=90`, owner, ['Scans per week']);
   await page('analytics: by month', `/dashboard/analytics?location=${bangsar.business_id}&days=7&by=month`, owner, ['Scans per month, last 12 months']);
   await page('analytics: one plate', `/dashboard/analytics?location=${bangsar.business_id}&plate=${bangsar.plates[1].id}`, owner, ['Table 4']);
@@ -190,8 +192,15 @@ export async function google({ page, get, check, supabase, owner, other, bangsar
     ['Google is connected', 'Aisha Rahman', 'Kopi Corner Bangsar', 'Jalan Telawi 3', 'Refresh now', 'Disconnect Google and delete data', 'Reviews and reply drafts are part of Pro'], ['v1.demo']);
   await page('Google connection page: not connected yet', '/dashboard/google', other,
     ['Connect your Google Business Profile', 'never sees your Google password', 'Connect Google', 'Nothing is ever posted automatically']);
-  await page('reviews inbox', `/dashboard/reviews?location=${bangsar.business_id}`, owner,
-    ['Mei Ling Tan', 'Waited 40 minutes', 'Average rating', 'Approve and publish on Google', 'Save draft', 'written by AI in English', 'We are sorry about the wait on Saturday', 'Bahasa Malaysia', '中文', 'Your reply', 'Terima kasih Siti!', 'Rating only, no text']);
+  await page('overview with Google: results since the plate, to do, waiting count', '/dashboard', owner,
+    ['Since your plate', 'New Google reviews per month', 'Google rating', 'Reply to ', 'waiting for a reply', 'nav-badge', 'New Google reviews']);
+  await page('analytics with Google: reviews figures and the weekly view', `/dashboard/analytics?location=${bangsar.business_id}`, owner,
+    ['New Google reviews, 30 days', 'Google rating', 'Reviews replied', 'Scans and new reviews, week by week', 'Scans per day', 'Busiest hours', 'How customers open your review page']);
+  await page('reviews inbox, all reviews', `/dashboard/reviews?location=${bangsar.business_id}&filter=all`, owner,
+    ['Mei Ling Tan', 'Waited 40 minutes', 'on Google', 'Approve and publish on Google', 'Save draft', 'written by AI in English', 'We are sorry about the wait on Saturday', 'Bahasa Malaysia', 'English', 'Your reply', 'Terima kasih Siti!', 'Rating only, no text', 'Ratings breakdown'], ['中文']);
+  const inbox = await page('reviews inbox opens on "To reply", lowest rating first', `/dashboard/reviews?location=${bangsar.business_id}`, owner,
+    ['To reply', 'REPLY FIRST', 'Write it myself', 'Review and publish', 'Bahasa Malaysia', 'What customers say', 'Customers love', 'Kopi · 2', 'Could be better', 'Waiting time · 2'], ['Terima kasih Siti!', '中文', 'Parking · ']);
+  check('the 2-star review comes before the 5-star one', inbox.text.indexOf('Farid Hakim') > 0 && inbox.text.indexOf('Farid Hakim') < inbox.text.indexOf('Mei Ling Tan'), 'order');
   await page('reviews inbox: to reply only', `/dashboard/reviews?location=${bangsar.business_id}&filter=unreplied`, owner, ['Mei Ling Tan', 'Farid Hakim'], ['Daniel Wong']);
   await page('reviews for a Basic location show the Pro screen', `/dashboard/reviews?location=${ttdi.business_id}`, owner, ['See new Google reviews and reply faster'], ['Mei Ling Tan']);
   await page('another customer sees none of these reviews', '/dashboard/reviews', other, [], ['Mei Ling Tan', 'Farid Hakim']);

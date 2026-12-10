@@ -90,9 +90,10 @@ export default function Privacy() {
       <ul>
         <li>We do not sell Google user data, we do not use it for advertising, and we do not use it to build profiles of reviewers.</li>
         <li>
-          <strong>AI reply drafts:</strong> when you ask for a draft, the star rating, the text of that review and your business name are sent to our AI provider
-          (Anthropic, Claude API) to write a suggestion in English, Bahasa Malaysia or Chinese. The reviewer’s name is not sent. The provider processes this on our behalf
-          and does not use it to train its models. If you never ask for a draft, nothing is sent.
+          <strong>AI features:</strong> when you ask for a reply draft, the star rating, the text of that review and your business name are sent to our AI provider
+          (Anthropic, Claude API) to write a suggestion in English or Bahasa Malaysia. To show the topics customers mention most (“What customers say”), the star
+          ratings and texts of the location’s reviews from the last 90 days are sent to the same provider, at most about once a week per location. Reviewers’ names
+          are never sent. The provider processes this on our behalf and does not use it to train its models.
         </li>
         <li>Our hosting, database and email providers (section 6) process the data only to run the service.</li>
         <li>Our staff do not read your reviews or drafts unless you ask us for help, or where needed for security or to comply with the law.</li>
