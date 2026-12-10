@@ -143,6 +143,15 @@ export function TodoCard({ business, google, top }) {
       );
     }
   }
+  if (items.length === 0 && active.length === 0) {
+    items.push(
+      <div className="todo" key="no-plate">
+        <span className="ic warn"><Icon name="alert" /></span>
+        <div className="txt"><strong>No active plate on this location yet.</strong> <span className="muted">{business.plates.length ? 'Your plates are paused.' : 'Once your plate is registered, its scans appear here.'}</span></div>
+        <a className="btn quiet small" href={`/dashboard/locations/${business.id}`}>Manage</a>
+      </div>,
+    );
+  }
   if (items.length === 0) {
     items.push(
       <div className="todo" key="ok">
@@ -151,7 +160,7 @@ export function TodoCard({ business, google, top }) {
       </div>,
     );
   }
-  const count = items.length === 1 && items[0].key === 'ok' ? 0 : waiting + quiet.length;
+  const count = waiting + quiet.length;
   return (
     <section className="card" aria-labelledby={`todo-${business.id}`}>
       <div className="row spread" style={{ marginBottom: 6 }}>
