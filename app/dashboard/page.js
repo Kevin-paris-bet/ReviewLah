@@ -4,6 +4,8 @@ import { gbpEnabled } from '../../lib/env';
 import { loadReviewData, loadReviewDetail } from '../../lib/review-data';
 import { reviewWindow } from '../../lib/insights';
 import { SincePlate, TodoCard, PlateShares } from '../ui/insights';
+import { OrderProgress } from '../ui/order';
+import { adminClient } from '../../lib/supabase/admin';
 import { PRO_FEATURES, PRO_PRICES } from '../../lib/plans';
 import { Flash, PlanBadge, Delta, Empty, Stat } from '../ui/parts';
 import { Icon } from '../ui/icons';
@@ -36,6 +38,22 @@ async function proInsights(data, b, google) {
   return { stats, reviews, top };
 }
 
+// Orders of this customer still on their way (paid or shipped) for locations not scanned yet.
+// Orders are not readable with the owner's key: read on the server, filtered by the owner's company.
+async function openOrders(data) {
+  const companyId = data.company?.id;
+  const waiting = data.businesses.filter((b) => !b.last_scan_at).map((b) => b.id);
+  const admin = adminClient();
+  if (!companyId || waiting.length === 0 || !admin) return {};
+  const { data: rows } = await admin.from('orders')
+    .select('id,status,plan,quantity,business_id,tracking,paid_at,shipped_at')
+    .eq('company_id', companyId).in('business_id', waiting).in('status', ['paid', 'shipped'])
+    .order('paid_at', { ascending: false });
+  const out = {};
+  for (const o of rows || []) if (!out[o.business_id]) out[o.business_id] = o;
+  return out;
+}
+
 export default async function Overview({ searchParams }) {
   const sp = await searchParams;
   const data = await loadDashboard();
@@ -43,6 +61,7 @@ export default async function Overview({ searchParams }) {
   const basic = businesses.filter((b) => !b.is_pro);
   const many = businesses.length > 1;
   const google = gbpEnabled();
+  const orders = await openOrders(data).catch(() => ({}));
   const insights = Object.fromEntries(await Promise.all(
     businesses.filter((b) => b.is_pro).map(async (b) => [b.id, await proInsights(data, b, google)]),
   ));
@@ -74,9 +93,11 @@ export default async function Overview({ searchParams }) {
       )}
 
       {businesses.map((b) => (b.is_pro ? (
-        <ProLocation key={b.id} b={b} info={insights[b.id]} google={google} />
+        <ProLocation key={b.id} b={b} info={insights[b.id]} google={google} order={orders[b.id]} />
       ) : (
-        <section className="card" key={b.id} aria-label={b.name}>
+        <div key={b.id}>
+        {orders[b.id] && <OrderProgress order={orders[b.id]} business={b} googleEnabled={google} />}
+        <section className="card" aria-label={b.name}>
           <div className="card-head">
             <div>
               <h2>{b.name}</h2>
@@ -141,6 +162,7 @@ export default async function Overview({ searchParams }) {
             </div>
           ) : null}
         </section>
+        </div>
       )))}
 
       {basic.length > 0 && (
@@ -160,7 +182,7 @@ export default async function Overview({ searchParams }) {
   );
 }
 
-function ProLocation({ b, info, google }) {
+function ProLocation({ b, info, google, order }) {
   const stats = info?.stats;
   const reviews = info?.reviews;
   const win = reviews?.linked ? reviewWindow(reviews.reviews) : null;
@@ -172,19 +194,20 @@ function ProLocation({ b, info, google }) {
           <h2>{b.name}</h2>
           <PlanBadge pro />
           <span className="muted" style={{ fontSize: 13 }}>
-            {b.plates.length} {b.plates.length === 1 ? 'plate' : 'plates'}{b.last_scan_at ? ` · last tap ${timeAgo(b.last_scan_at)}` : ''}
+            {b.plates.length} {b.plates.length === 1 ? 'plate' : 'plates'}{b.last_scan_at ? ` · last scan ${timeAgo(b.last_scan_at)}` : ''}
           </span>
         </div>
         <a className="btn out small" href={`/dashboard/locations/${b.id}`}>Manage</a>
       </div>
 
+      {order && <OrderProgress order={order} business={b} googleEnabled={google} />}
       {google && <SincePlate business={b} google={reviews} />}
       <TodoCard business={b} google={reviews} top={info?.top} />
 
       <section className="card" aria-labelledby={`last30-${b.id}`}>
         <h3 id={`last30-${b.id}`}>Last 30 days</h3>
         <div className="stats two">
-          <Stat label="Plate taps" value={(stats ? stats.total : b.recent?.d30 ?? 0).toLocaleString('en-MY')}>
+          <Stat label="Plate scans" value={(stats ? stats.total : b.recent?.d30 ?? 0).toLocaleString('en-MY')}>
             <span className="sub"><Delta current={stats ? stats.total : b.recent?.d30} previous={stats ? stats.prev.total : b.recent?.d30_prev} /> vs the 30 days before</span>
           </Stat>
           {win ? (
@@ -199,7 +222,7 @@ function ProLocation({ b, info, google }) {
         </div>
         {plates.length > 0 ? (
           <div style={{ marginTop: 12 }}>
-            {plates.length > 1 && <p className="muted" style={{ margin: '0 0 2px', fontSize: 13 }}>{`Taps by plate${stats ? ', last 30 days' : ', all time'}`}</p>}
+            {plates.length > 1 && <p className="muted" style={{ margin: '0 0 2px', fontSize: 13 }}>{`Scans by plate${stats ? ', last 30 days' : ', all time'}`}</p>}
             <PlateShares plates={plates} />
           </div>
         ) : <p className="muted" style={{ marginTop: 12 }}>No plate registered for this location yet.</p>}

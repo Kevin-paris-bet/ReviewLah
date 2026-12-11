@@ -1,7 +1,9 @@
 import { loadDashboard } from '../../lib/dashboard';
 import { gbpEnabled } from '../../lib/env';
-import { NavLinks } from '../ui/client';
+import { NavLinks, LogoutButton } from '../ui/client';
+import { Icon } from '../ui/icons';
 import { signOut } from './actions';
+import { exitCustomerView } from '../admin/actions';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: { default: 'Dashboard', template: '%s — ReviewLah.my' } };
@@ -32,14 +34,24 @@ export default async function DashboardLayout({ children }) {
       <header className="top">
         <a className="logo" href="/dashboard">ReviewLah<span>.my</span></a>
         <div className="top-right">
-          {data.isAdmin && <a className="btn quiet small" href="/admin">Admin</a>}
+          {data.isAdmin && !data.viewing && <a className="btn quiet small" href="/admin">Admin</a>}
           <span className="muted top-email">{data.user.email}</span>
-          <form action={signOut}><button className="btn out small" type="submit">Log out</button></form>
+          <a className="btn quiet small top-help" href="/dashboard/help" aria-label="Help and contact"><Icon name="help" /></a>
+          {data.viewing
+            ? <form action={exitCustomerView}><button className="btn small" type="submit">Exit customer view</button></form>
+            : <LogoutButton action={signOut} />}
         </div>
       </header>
       <div className="shell">
         <NavLinks items={items} footer={<>Need a hand? <a href="/dashboard/help">Help and contact</a></>} />
-        <main className="main" id="main">{children}</main>
+        <main className="main" id="main">
+          {data.viewing && (
+            <div className="warn view-banner" role="status">
+              <strong>Customer view: {data.viewing.name || 'customer'}.</strong> You see their dashboard as they do. Read-only: saving, connecting and replying are turned off.
+            </div>
+          )}
+          {children}
+        </main>
       </div>
     </>
   );

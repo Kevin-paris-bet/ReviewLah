@@ -59,7 +59,7 @@ export function SincePlate({ business, google }) {
   let reviewsSub;
   if (effect.state === 'no_tap') {
     reviewsValue = '–';
-    reviewsSub = 'Counting starts with the first tap on your plate.';
+    reviewsSub = 'Counting starts with the first scan of your plate.';
   } else if (effect.state === 'early') {
     reviewsValue = String(effect.sinceCount);
     reviewsSub = `in ${effect.daysSince} ${effect.daysSince === 1 ? 'day' : 'days'}. The monthly comparison starts after 30 days.`;
@@ -75,7 +75,7 @@ export function SincePlate({ business, google }) {
     <section className="card" aria-labelledby={`since-${business.id}`}>
       <div className="row spread">
         <h3 id={`since-${business.id}`} style={{ margin: 0 }}>Since your plate</h3>
-        <span className="muted" style={{ fontSize: 13 }}>{google.firstTapAt ? `first tap ${formatDate(google.firstTapAt)}` : 'no tap yet'}</span>
+        <span className="muted" style={{ fontSize: 13 }}>{google.firstTapAt ? `first scan ${formatDate(google.firstTapAt)}` : 'no scan yet'}</span>
       </div>
       <div className="effect">
         <div className="stat">
@@ -128,7 +128,7 @@ export function TodoCard({ business, google, top }) {
     items.push(
       <div className="todo" key="quiet-all">
         <span className="ic warn"><Icon name="alert" /></span>
-        <div className="txt"><strong>No tap on any plate for {QUIET_DAYS} days.</strong> <span className="muted">Check your plates are visible and not covered.</span></div>
+        <div className="txt"><strong>No scan on any plate for {QUIET_DAYS} days.</strong> <span className="muted">Check your plates are visible and not covered.</span></div>
         <a className="btn quiet small" href={`/dashboard/locations/${business.id}`}>Check</a>
       </div>,
     );
@@ -137,11 +137,24 @@ export function TodoCard({ business, google, top }) {
       items.push(
         <div className="todo" key={p.id}>
           <span className="ic warn"><Icon name="alert" /></span>
-          <div className="txt"><strong>{plateName(p)}:</strong> <span className="muted">{p.last_scan_at ? `no tap since ${timeAgo(p.last_scan_at)}` : 'never tapped yet'}. Check it is still visible and not covered.</span></div>
+          <div className="txt"><strong>{plateName(p)}:</strong> <span className="muted">{p.last_scan_at ? `no scan since ${timeAgo(p.last_scan_at)}` : 'never scanned yet'}. Check it is still visible and not covered.</span></div>
           <a className="btn quiet small" href={`/dashboard/locations/${business.id}`}>Check</a>
         </div>,
       );
     }
+  }
+  // Plates registered recently and never scanned: on their way, or not tested yet. Never "all caught up".
+  const fresh = active.filter((p) => !p.last_scan_at && !quiet.includes(p));
+  if (fresh.length > 0) {
+    items.push(
+      <div className="todo" key="fresh">
+        <span className="ic"><Icon name="plate" /></span>
+        <div className="txt">
+          <strong>{fresh.length === active.length ? `Test your ${fresh.length === 1 ? 'plate' : 'plates'} once ${fresh.length === 1 ? 'it arrives' : 'they arrive'}.` : `Test your new ${fresh.length === 1 ? 'plate' : 'plates'}.`}</strong>{' '}
+          <span className="muted">Tap {fresh.length === 1 ? 'it' : 'each one'} with your phone: your Google review page should open. Your first scan appears here a few seconds later.</span>
+        </div>
+      </div>,
+    );
   }
   if (items.length === 0 && active.length === 0) {
     items.push(
@@ -160,7 +173,7 @@ export function TodoCard({ business, google, top }) {
       </div>,
     );
   }
-  const count = waiting + quiet.length;
+  const count = waiting + quiet.length + (fresh.length > 0 ? 1 : 0);
   return (
     <section className="card" aria-labelledby={`todo-${business.id}`}>
       <div className="row spread" style={{ marginBottom: 6 }}>

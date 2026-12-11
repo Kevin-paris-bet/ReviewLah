@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { validateOrder, placeholderReviewUrl, orderTotal, orderEmails } from '../lib/orders.js';
+import { validateOrder, placeholderReviewUrl, orderTotal, orderEmails, shippedEmail, isPlaceholderReviewUrl, addressText } from '../lib/orders.js';
 import { stripe, normalizeEvent } from '../lib/payments/stripe.js';
 import { isValidReviewUrl } from '../lib/validation.js';
 
@@ -40,10 +40,43 @@ describe('order form validation', () => {
     expect(validateOrder(null)).toMatchObject({ ok: false });
   });
 
-  it('computes the same totals as the site', () => {
-    expect(orderTotal('basic', 2)).toEqual({ plates: 198, pro: 0, first: 198 });
-    expect(orderTotal('month', 2)).toEqual({ plates: 158, pro: 29, first: 187 });
-    expect(orderTotal('year', 1)).toEqual({ plates: 79, pro: 290, first: 369 });
+  it('computes the same totals as the site: only the plates are paid today', () => {
+    expect(orderTotal('basic', 2)).toEqual({ plates: 198, pro: 0, today: 198 });
+    expect(orderTotal('month', 2)).toEqual({ plates: 158, pro: 29, today: 158 });
+    expect(orderTotal('year', 1)).toEqual({ plates: 79, pro: 290, today: 79 });
+  });
+
+  const parts = { line1: '1 Jalan Telawi', line2: '', postal_code: '59100', city: 'Kuala Lumpur', state: 'W.P. Kuala Lumpur' };
+  const current = { ...base, businessAddress: undefined, businessAddressParts: parts };
+
+  it('takes the business address in parts and uses it as the delivery address', () => {
+    const r = validateOrder(current);
+    expect(r.ok).toBe(true);
+    expect(r.order.business_address).toBe('1 Jalan Telawi, 59100 Kuala Lumpur, W.P. Kuala Lumpur');
+    expect(r.order.shipping).toEqual({ name: 'Aisha', address: { line1: '1 Jalan Telawi', line2: null, postal_code: '59100', city: 'Kuala Lumpur', state: 'W.P. Kuala Lumpur', country: 'MY' } });
+    expect(addressText(r.order.shipping.address)).toBe(r.order.business_address);
+  });
+
+  it('delivers to another address when one is given, complete', () => {
+    const deliveryAddress = { line1: 'Lot 5, Jalan Ipoh', postal_code: '51200', city: 'Kuala Lumpur', state: 'W.P. Kuala Lumpur' };
+    expect(validateOrder({ ...current, deliveryAddress }).order.shipping.address).toMatchObject({ line1: 'Lot 5, Jalan Ipoh', postal_code: '51200' });
+    expect(validateOrder({ ...current, deliveryAddress: { line1: 'Lot 5' } })).toMatchObject({ ok: false, field: 'deliveryAddress' });
+    expect(validateOrder({ ...current, deliveryAddress: { line1: '', city: '' } }).order.shipping.address.line1).toBe('1 Jalan Telawi');
+  });
+
+  it('refuses an incomplete address, and a missing name or phone for the courier', () => {
+    expect(validateOrder({ ...current, businessAddressParts: { ...parts, postal_code: '5910' } })).toMatchObject({ ok: false, field: 'businessAddress', error: 'Add a 5-digit postcode of your business.' });
+    expect(validateOrder({ ...current, businessAddressParts: { ...parts, state: 'Gotham' } })).toMatchObject({ ok: false, field: 'businessAddress' });
+    expect(validateOrder({ ...current, businessAddressParts: {} })).toMatchObject({ ok: false, field: 'businessAddress' });
+    expect(validateOrder({ ...current, contactName: ' ' })).toMatchObject({ ok: false, field: 'contactName' });
+    expect(validateOrder({ ...current, phone: '' })).toMatchObject({ ok: false, field: 'phone' });
+  });
+
+  it('still accepts an order from an older page (one address line, Stripe then asks for the delivery address)', () => {
+    const r = validateOrder(base);
+    expect(r.ok).toBe(true);
+    expect(r.order.shipping).toBeNull();
+    expect(validateOrder({ ...base, phone: '' }).ok).toBe(true);
   });
 });
 
@@ -63,8 +96,27 @@ describe('order checkout at Stripe', () => {
       mode: 'subscription', 'line_items[0][price]': 'price_year', 'line_items[0][quantity]': '1',
       'line_items[1][price_data][unit_amount]': '7900', 'line_items[1][price_data][currency]': 'myr', 'line_items[1][quantity]': '3',
       'metadata[order_id]': 'ord-1', 'subscription_data[metadata][order_id]': 'ord-1', client_reference_id: 'ord-1',
-      'shipping_address_collection[allowed_countries][0]': 'MY', 'phone_number_collection[enabled]': 'true', customer_email: 'a@k.my',
+      'subscription_data[trial_period_days]': '14', customer_email: 'a@k.my',
     });
+    // The address and phone come from the site's form.
+    expect(b['shipping_address_collection[allowed_countries][0]']).toBeUndefined();
+    expect(b['phone_number_collection[enabled]']).toBeUndefined();
+  });
+
+  it('asks Stripe for the delivery address only when the order came without one', async () => {
+    const calls = [];
+    await stripe.createOrderCheckout({ orderId: 'ord-3', plan: 'basic', quantity: 1, email: 'a@k.my', businessName: 'Kopi', collectShipping: true, successUrl: 's', cancelUrl: 'c' },
+      { fetchImpl: capture(calls, { id: 'cs_3', url: 'https://checkout.stripe.com/c/pay/cs_3' }) });
+    const b = Object.fromEntries(calls[0].body);
+    expect(b).toMatchObject({ 'shipping_address_collection[allowed_countries][0]': 'MY', 'phone_number_collection[enabled]': 'true' });
+    expect(b['subscription_data[trial_period_days]']).toBeUndefined();
+  });
+
+  it('ends a trial at once', async () => {
+    const calls = [];
+    await stripe.endTrialNow('sub_7', { fetchImpl: capture(calls, { id: 'sub_7' }) });
+    expect(calls[0].url).toContain('/v1/subscriptions/sub_7');
+    expect(Object.fromEntries(calls[0].body)).toEqual({ trial_end: 'now', proration_behavior: 'none' });
   });
 
   it('opens a one-time payment for Basic plates', async () => {
@@ -121,6 +173,33 @@ describe('order emails', () => {
     expect(admin.text).toContain('https://go.reviewlah.my/ABCDE?nfc');
     expect(admin.text).toContain('No Google link given');
     expect(admin.text).toContain('TTDI, 1 plate');
+  });
+
+  it('tells a Pro customer that Pro billing starts at the first scan', () => {
+    const { customer } = orderEmails(order, { plate_codes: ['ABCDE'], existing_customer: false });
+    expect(customer.text).toContain('free until the first scan of your plate (at the latest 14 days after your order)');
+    expect(customer.text).toContain('connect your Google Business Profile');
+    const basic = orderEmails({ ...order, plan: 'basic' }, { plate_codes: ['ABCDE'], existing_customer: false }).customer;
+    expect(basic.text).not.toContain('Google Business Profile');
+  });
+
+  it('emails the tracking details when the order is shipped', () => {
+    const mail = shippedEmail({ ...order, tracking: 'J&T Express · https://jtexpress.my/track?no=JT123' });
+    expect(mail.to).toBe('a@k.my');
+    expect(mail.subject).toBe('Your ReviewLah plates are on the way');
+    expect(mail.text).toContain('J&T Express');
+    expect(mail.text).toContain('Your Pro billing starts with the first scan');
+    expect(mail.html).toContain('Track my parcel');
+    const basic = shippedEmail({ ...order, plan: 'basic', quantity: 1, tracking: 'Pos Laju · EP123MY' });
+    expect(basic.subject).toBe('Your ReviewLah plate is on the way');
+    expect(basic.text).not.toContain('Pro billing');
+    expect(basic.html).toContain('Open my dashboard');
+  });
+
+  it('recognises a Google listing that is not confirmed yet', () => {
+    expect(isPlaceholderReviewUrl(placeholderReviewUrl('Kopi', 'Bangsar'))).toBe(true);
+    expect(isPlaceholderReviewUrl('https://g.page/r/kopi/review')).toBe(false);
+    expect(isPlaceholderReviewUrl(null)).toBe(false);
   });
 
   it('skips the team email when no support address is configured', () => {

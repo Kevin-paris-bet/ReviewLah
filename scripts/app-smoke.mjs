@@ -9,6 +9,7 @@ import { createServer } from 'node:http';
 import { writeFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { startDevSupabase, seedDemo, devSessionCookie, DEV_URL, ANON_KEY, SERVICE_KEY } from './dev-supabase.mjs';
+import { asService, rpc } from './lib/pg.mjs';
 
 const NEXT_BIN = 'node_modules/next/dist/bin/next';
 const PORT = 3998;
@@ -64,6 +65,7 @@ async function page(label, path, user, expects = [], rejects = []) {
 
 // A tiny stand-in for the Stripe API: records the calls and answers what the order flow needs.
 const stripeCalls = [];
+let smokeSubStatus = 'trialing';
 function startFakeStripe() {
   const server = createServer((req, res) => {
     let raw = '';
@@ -78,7 +80,8 @@ function startFakeStripe() {
         return send(200, { id, url: `https://checkout.stripe.com/c/pay/${id}`, customer: null });
       }
       if (req.url.startsWith('/v1/subscriptions/sub_smoke_order')) {
-        return send(200, { id: 'sub_smoke_order', object: 'subscription', status: 'active', customer: 'cus_smoke_order', cancel_at_period_end: false,
+        if (params.get('trial_end') === 'now') smokeSubStatus = 'active';
+        return send(200, { id: 'sub_smoke_order', object: 'subscription', status: smokeSubStatus, customer: 'cus_smoke_order', cancel_at_period_end: false,
           items: { data: [{ current_period_start: now, current_period_end: now + 30 * 86400, price: { recurring: { interval: 'month' } } }] }, metadata: {} });
       }
       // Stand-in for the Claude API (review topics and reply drafts).
@@ -137,13 +140,22 @@ async function main() {
   if (stderr.trim()) console.log(`\nServer errors logged:\n${stderr.trim().split('\n').slice(0, 30).join('\n')}`);
   if (KEEP) {
     console.log(`\nApp left running on ${BASE}. Cookies:`);
+    // A customer whose plate was just ordered (paid, not shipped yet), to look at the order card.
+    const fresh = (await supabase.db.query("insert into auth.users (email) values ('roti@example.my') returning id, email")).rows[0];
+    const freshOrder = (await supabase.db.query(`insert into public.orders (plan, quantity, email, contact_name, phone, business_name, business_address, review_url, shipping)
+      values ('month', 2, 'roti@example.my', 'Nurul', '+60 12-555 0000', 'Roti Canai Corner', '8 Jalan Alor, 50200 Kuala Lumpur, W.P. Kuala Lumpur',
+      'https://www.google.com/maps/search/?api=1&query=Roti%20Canai%20Corner', $1) returning id`,
+    [JSON.stringify({ name: 'Nurul', address: { line1: '8 Jalan Alor', postal_code: '50200', city: 'Kuala Lumpur', state: 'W.P. Kuala Lumpur', country: 'MY' } })])).rows[0];
+    const done = await asService(supabase.db, (tx) => rpc(tx, 'order_fulfill', { p_order_id: freshOrder.id, p_checkout_id: 'cs_keep', p_customer_id: 'cus_keep', p_subscription_id: 'sub_keep',
+      p_payment_id: 'in_keep', p_amount_cents: 15800, p_currency: 'myr', p_shipping: null, p_phone: null }));
+    await supabase.db.query("insert into public.subscriptions (business_id, status, provider, provider_subscription_id, billing_interval, current_period_end) values ($1, 'trialing', 'stripe', 'sub_keep', 'month', now() + interval '14 days')", [done.business_id]);
     const cookies = {};
-    for (const [name, user] of Object.entries({ owner, admin, other, newcomer })) {
+    for (const [name, user] of Object.entries({ owner, admin, other, newcomer, fresh })) {
       const c = devSessionCookie(user);
       cookies[name] = c;
       console.log(`  ${name}: ${c.name}=${c.value}`);
     }
-    const ids = { bangsar: bangsar.business_id, ttdi: ttdi.business_id, salon: salon.business_id, company: bangsar.company_id };
+    const ids = { bangsar: bangsar.business_id, ttdi: ttdi.business_id, salon: salon.business_id, company: bangsar.company_id, freshCompany: done.company_id };
     writeFileSync(process.env.SMOKE_STATE || '/tmp/reviewlah-dev.json', JSON.stringify({ base: BASE, cookies, ids }, null, 2));
     await new Promise(() => {});
   }

@@ -1,5 +1,5 @@
 import { requireAdmin } from '../../lib/admin';
-import { NavLinks } from '../ui/client';
+import { NavLinks, LogoutButton } from '../ui/client';
 import { signOut } from '../dashboard/actions';
 
 export const dynamic = 'force-dynamic';
@@ -24,7 +24,7 @@ export default async function AdminLayout({ children }) {
         <div className="top-right">
           <a className="btn quiet small" href="/dashboard">My dashboard</a>
           <span className="muted top-email">{user.email}</span>
-          <form action={signOut}><button className="btn out small" type="submit">Log out</button></form>
+          <LogoutButton action={signOut} />
         </div>
       </header>
       <div className="shell">

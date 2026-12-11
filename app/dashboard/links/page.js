@@ -54,7 +54,7 @@ export default async function Links({ searchParams }) {
       <div className="page-head">
         <div>
           <h1>Links page</h1>
-          <p className="muted">A small page for {b.name}: your Google review button first, then the links you choose.</p>
+          <p className="muted">A small page for {b.name}: your Google review button first, then the links you choose. Your plate always opens Google directly; use this page wherever you can share only one link, like your Instagram or Facebook bio, WhatsApp or receipts.</p>
         </div>
       </div>
       <Flash sp={sp} />

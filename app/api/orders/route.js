@@ -45,6 +45,7 @@ export async function POST(request) {
       quantity: checked.order.quantity,
       email: checked.order.email,
       businessName: checked.order.business_name,
+      collectShipping: !checked.order.shipping,
       successUrl: `${siteUrl()}/#order-confirmed`,
       cancelUrl: `${siteUrl()}/#checkout`,
     });

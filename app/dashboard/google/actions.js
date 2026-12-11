@@ -9,7 +9,7 @@ import { gbpEnabled, googleConfig } from '../../../lib/env';
 import { adminClient } from '../../../lib/supabase/admin';
 import { errorCode } from '../../../lib/dashboard';
 import { isUuid } from '../../../lib/validation';
-import { session, go, text } from '../../../lib/action-helpers';
+import { customerSession as session, go, text } from '../../../lib/action-helpers';
 import { authorizationUrl, oauthConfigured, revokeToken } from '../../../lib/google/oauth';
 import { listLocations } from '../../../lib/google/api';
 import { decryptToken } from '../../../lib/google/crypto';

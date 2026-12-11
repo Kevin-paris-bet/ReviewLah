@@ -167,7 +167,7 @@ describe('monthly email with Google reviews', () => {
 
   it('keeps every plate figure: taps, NFC, QR, best day, busiest time, all-time', () => {
     const { html } = buildMonthlySummary(entry, { reviews, effects, siteUrl: 'https://x' });
-    for (const label of ['Plate taps', 'NFC taps', 'QR scans', 'Best day', 'Busiest day of the week', 'Busiest hour', 'All-time scans', 'Counter (A)', 'Tip of the month']) {
+    for (const label of ['Plate scans', 'NFC taps', 'QR scans', 'Best day', 'Busiest day of the week', 'Busiest hour', 'All-time scans', 'Counter (A)', 'Tip of the month']) {
       expect(html).toContain(label);
     }
     expect(html).toContain('330 (63%)');
@@ -178,5 +178,30 @@ describe('monthly email with Google reviews', () => {
     expect(reviewComparison(reviews.b1, null, 'October')).toBe('October: 8.');
     expect(reviewComparison(reviews.b1, { ratio: 1.05, perMonthBefore: 8 }, 'October')).toBe('October: 8.');
     expect(monthTip({ total: 0 })).toBeNull();
+  });
+});
+
+import { summarizeMoney, klMonthStart } from '../lib/admin-money.js';
+
+describe('admin money summary', () => {
+  it('adds what came in this month and what Pro brings per month', () => {
+    const start = klMonthStart(new Date('2026-12-11T04:00:00Z'));
+    expect(start).toBe('2026-11-30T16:00:00.000Z');
+    const out = summarizeMoney({
+      subscriptions: [
+        { status: 'active', billing_interval: 'month', provider: 'stripe', cancel_at_period_end: false },
+        { status: 'active', billing_interval: 'year', provider: 'stripe', cancel_at_period_end: true },
+        { status: 'past_due', billing_interval: 'month', provider: 'stripe' },
+        { status: 'active', billing_interval: 'month', provider: 'manual' },
+        { status: 'trialing', billing_interval: 'month', provider: 'stripe' },
+      ],
+      payments: [
+        { status: 'succeeded', amount_cents: 15800, paid_at: '2026-12-02T01:00:00Z' },
+        { status: 'succeeded', amount_cents: 2900, paid_at: '2026-11-30T15:59:00Z' },
+        { status: 'refunded', amount_cents: 9900, paid_at: '2026-12-03T01:00:00Z' },
+      ],
+      orders: [{ status: 'paid' }, { status: 'paid' }, { status: 'shipped' }],
+    }, start);
+    expect(out).toEqual({ receivedCents: 15800, recurringCents: 8217, paying: 3, trialing: 1, renewalCancelled: 1, toShip: 2 });
   });
 });

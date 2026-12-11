@@ -7,7 +7,7 @@ import { siteUrl } from '../../../../lib/env';
 import { Flash, PlanBadge, Confirm } from '../../../ui/parts';
 import { Submit } from '../../../ui/client';
 import { BundleForm, PlateAddresses } from '../../parts';
-import { updateCompany, setCompanyEmail, updateLocation, setPro, manageSubscription, addPlates, updatePlate, sendTestSummary } from '../../actions';
+import { updateCompany, setCompanyEmail, updateLocation, setPro, manageSubscription, addPlates, updatePlate, sendTestSummary, viewAsCustomer, deleteCustomer } from '../../actions';
 
 export const metadata = { title: 'Customer' };
 
@@ -27,6 +27,10 @@ const AUDIT = {
   'google.unlinked': 'Google listing unlinked',
   'review.reply_published': 'Review reply published',
   'review.reply_deleted': 'Review reply deleted',
+  'subscription.trial_ended_on_first_scan': 'Pro billing started (first scan)',
+  'order.paid': 'Order paid on the website',
+  'order.shipped': 'Order shipped',
+  'order.unshipped': 'Order moved back to "to ship"',
 };
 
 function Plan({ company, b }) {
@@ -42,7 +46,9 @@ function Plan({ company, b }) {
       <div className="note">
         <strong>Paid Pro ({live.provider}{live.billing_interval ? `, ${PRO_PRICES[live.billing_interval]?.short}` : ''}).</strong>{' '}
         {live.status === 'past_due' ? 'Last payment failed, retries in progress. ' : ''}
-        {live.current_period_end ? `${live.cancel_at_period_end ? 'Ends' : 'Renews'} on ${formatDate(live.current_period_end)}.` : ''}
+        {live.status === 'trialing'
+          ? `Free trial: billing starts with the first scan after shipping${live.current_period_end ? `, at the latest on ${formatDate(live.current_period_end)}` : ''}.${live.cancel_at_period_end ? ' Renewal cancelled: nothing will be charged.' : ''}`
+          : live.current_period_end ? `${live.cancel_at_period_end ? 'Ends' : 'Renews'} on ${formatDate(live.current_period_end)}.` : ''}
         <div className="row" style={{ marginTop: 10 }}>
           <form action={manageSubscription}>
             <input type="hidden" name="company_id" value={company.id} />
@@ -120,6 +126,10 @@ export default async function Customer({ params, searchParams }) {
             {company.owner_email || 'No login email'} · {company.has_login ? 'has logged in' : 'never logged in'} · customer since {formatDate(company.created_at)}
           </p>
         </div>
+        <form action={viewAsCustomer}>
+          <input type="hidden" name="company_id" value={company.id} />
+          <Submit className="btn out small">View their dashboard</Submit>
+        </form>
       </div>
       <Flash sp={sp} />
       {sp.detail && sp.error && <div className="err" role="alert">{String(sp.detail).slice(0, 300)}</div>}
@@ -348,6 +358,24 @@ export default async function Customer({ params, searchParams }) {
           </div>
         </section>
       )}
+
+      <section className="card" aria-labelledby="delete">
+        <h2 id="delete">Delete this customer</h2>
+        <p className="muted" style={{ fontSize: 15 }}>
+          For test accounts and mistakes. Deletes the customer, its locations, plates and all their scans, link pages and Google data. Orders, payments and support requests stay for your records.
+          A customer with a paid Pro plan cannot be deleted: end the plan first.
+        </p>
+        <Confirm summary="Delete customer">
+          <form action={deleteCustomer} className="form">
+            <input type="hidden" name="company_id" value={company.id} />
+            <div className="field">
+              <label htmlFor="confirm-name">Type <strong>{company.name}</strong> to confirm</label>
+              <input id="confirm-name" name="confirm" required maxLength={100} autoComplete="off" />
+            </div>
+            <Submit className="btn danger small">Delete for good</Submit>
+          </form>
+        </Confirm>
+      </section>
     </>
   );
 }

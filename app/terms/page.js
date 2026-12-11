@@ -50,6 +50,7 @@ export default function Terms() {
       <h2>5. Pro subscription</h2>
       <ul>
         <li>Pro is billed per location, monthly or yearly, in advance, through our payment provider. Prices are in Malaysian ringgit.</li>
+        <li>When you order a plate with Pro, Pro is on straight away and free until the first scan of your plate, and at the latest 14 days after your order. Your first Pro period is charged then.</li>
         <li>It renews automatically at the end of each period until you cancel the renewal, which you can do at any time in your dashboard (Plan and payments).</li>
         <li><strong>If you cancel:</strong> Pro stays on until the end of the period already paid, then stops. Your plate and your Basic dashboard keep working, and your scan history is kept.</li>
         <li>Payments already made are not refunded for the remaining time, unless the law requires it or we made a mistake.</li>

@@ -104,7 +104,9 @@ function Location({ b, canPay, whatsapp, unpaidInvoice }) {
             </>
           ) : (
             <>
-              <p><strong>Pro{price ? `, ${price}` : ''}.</strong>{end ? ` Renews on ${end}.` : ''}</p>
+              {sub.status === 'trialing'
+                ? <p><strong>Pro is on, free for now.</strong> Billing{price ? ` (${price})` : ''} starts with the first scan of your plate{end ? `, at the latest on ${end}` : ''}.</p>
+                : <p><strong>Pro{price ? `, ${price}` : ''}.</strong>{end ? ` Renews on ${end}.` : ''}</p>}
               <Confirm summary="Cancel renewal">
                 <p>
                   Pro stays on{end ? ` until ${end}` : ' until the end of the period you paid for'}, then this location goes back to Basic.

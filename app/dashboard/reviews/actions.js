@@ -7,7 +7,7 @@ import { gbpEnabled } from '../../../lib/env';
 import { adminClient } from '../../../lib/supabase/admin';
 import { errorCode } from '../../../lib/dashboard';
 import { isUuid } from '../../../lib/validation';
-import { session, go, text } from '../../../lib/action-helpers';
+import { customerSession as session, go, text } from '../../../lib/action-helpers';
 import { draftReply, OFFERED_LANGUAGES } from '../../../lib/ai/drafts';
 import { updateReply, deleteReply as deleteGoogleReply } from '../../../lib/google/api';
 import { accessTokenFor, loadConnection } from '../../../lib/google/sync';

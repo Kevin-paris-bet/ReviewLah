@@ -1,7 +1,7 @@
 import { loadDashboard } from '../../../lib/dashboard';
 import { gbpEnabled } from '../../../lib/env';
 import { Flash, Empty } from '../../ui/parts';
-import { Submit } from '../../ui/client';
+import { Submit, LogoutButton } from '../../ui/client';
 import { updateAccount, changeLoginEmail, signOut } from '../actions';
 
 export const metadata = { title: 'Account' };
@@ -84,7 +84,7 @@ export default async function Account({ searchParams }) {
           {google && <a className="btn out small" href="/dashboard/google">Google connection</a>}
           <a className="btn out small" href="/privacy">Privacy</a>
           <a className="btn out small" href="/terms">Terms</a>
-          <form action={signOut}><button className="btn danger small" type="submit">Log out</button></form>
+          <LogoutButton action={signOut} className="btn danger small" />
         </div>
       </section>
     </>

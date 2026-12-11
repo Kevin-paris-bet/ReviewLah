@@ -2,13 +2,13 @@
 
 Mis à jour à chaque étape. Pour reprendre dans une nouvelle conversation : « reprends depuis PROGRESS.md ».
 
-Dernière mise à jour : 10 déc. 2026 — Pro amélioré (accueil, analytics, avis, email mensuel). Voir « Pro amélioré (10 déc. 2026) ».
+Dernière mise à jour : 12 déc. 2026 — retours client et admin (suivi de commande, Pro facturé au premier scan, adresse saisie une fois, outils admin). Voir « Retours client et admin (12 déc. 2026) ».
 
 ## Où on en est
 
 | Phase | Contenu | État |
 | --- | --- | --- |
-| 1 | Données et performances | Livré. Migrations 0001–0006 appliquées en production |
+| 1 | Données et performances | Livré. Migrations 0001–0006 appliquées en production ; 0007 (suppression d’un client) à lancer |
 | 2 | Dashboard Basic | Livré |
 | 3 | Dashboard Pro (hors Google) | Livré |
 | 4 | Abonnement et paiement | Livré et validé en mode test Stripe le 29 nov. (paiement, Pro, facture, emails, annulation, reprise, fin immédiate admin). Passé en live le 29 nov. et validé par un vrai paiement (RM29, Pro activé, webhook live reçu, abonnement arrêté depuis l’admin, paiement à rembourser dans Stripe). Un remboursement complet fait dans Stripe passe le paiement en « REFUNDED » côté site (depuis le 8 déc.) |
@@ -97,6 +97,18 @@ Validé par Kevin sur la planche avant / après, puis construit :
 - **Email mensuel** : objet et titre sur les nouveaux avis, comparaison avec la moyenne d'avant la plaque, bouton « Reply now », puis toutes les données des plaques (scans, NFC, QR, meilleur jour, jour et heure de pointe, total, chaque plaque) et un conseil du mois.
 - Aucune migration SQL : tout est calculé à partir des données existantes. Politique de confidentialité mise à jour (résumé des thèmes).
 
+### Retours client et admin (12 déc. 2026)
+
+Après la relecture « dans la peau du client » puis de l’admin, points validés par Kevin et construits :
+- **Suivi de commande** : carte « Your order » sur l’accueil du client tant que la plaque n’a pas été scannée (payée, fiche Google confirmée, préparation, expédiée avec le suivi, poser et taper la plaque, connecter Google pour un Pro). Dans `/admin/orders`, choix du transporteur + numéro ou lien de suivi ; « Mark as shipped » envoie l’email « Your plate is on the way » (une seule fois par commande, noté dans `email_log`).
+- **Pro facturé à partir du premier scan** : une commande avec Pro ouvre l’abonnement Stripe en essai de 14 jours (`trial_period_days`), seule la plaque est payée le jour de la commande. La tâche quotidienne termine l’essai (`trial_end=now`, premier mois prélevé) dès qu’une plaque du lieu est scannée après l’expédition (nos tests avant envoi ne comptent pas) ; sans scan, Stripe facture au bout de 14 jours. Textes mis à jour : site (fiche, panier, paiement, FAQ), conditions (section 5), email de commande, page Plan, admin. Le Pro reste présélectionné (demande de Kevin).
+- **Adresse saisie une fois** : rue, complément, code postal (5 chiffres), ville, État (liste des 16) sur le site, adresse de livraison différente en option, nom et téléphone obligatoires. Stripe ne redemande plus l’adresse ni le téléphone (sauf pour une commande venant d’une ancienne page encore ouverte). 20 plaques maximum en ligne, partout (bouton + désactivé et message « contact us »).
+- **Mots** : « scan » partout pour le client (au lieu de « tap »), sauf « NFC taps ». Aide accessible en haut sur mobile. Page Links expliquée (bio Instagram, WhatsApp, reçus ; la plaque ouvre Google directement). Anglais seulement pour l’instant.
+- **Bug corrigé** : une plaque neuve jamais scannée ne donne plus « All caught up » mais « Test your plate once it arrives ».
+- **Déconnexion** : une fenêtre de confirmation (« Log out of ReviewLah? »). Pas de frais à la reconnexion (voir la réponse à Kevin du 12 déc.).
+- **Admin** : chiffres d’argent sur l’accueil (reçu ce mois-ci, Pro par mois, commandes à expédier, renouvellements annulés) ; « View their dashboard » ouvre le dashboard du client en lecture seule (bandeau, toutes les actions refusées, cookie de 2 h, sans migration) ; « Delete this customer » (nom à retaper, refusé tant qu’un Pro payant tourne) via la migration `0007_admin_delete_customer.sql`.
+- Tests : 214 tests unitaires, smoke de l’app (109 vérifications + parcours Google) dont commande complète, essai, fin d’essai au premier scan, vue client.
+
 ## Phase 5 — ce qui est fait
 
 - `/admin` : chiffres clés et **un seul formulaire** pour créer entreprise + lieu + plaques (+ Pro manuel). Les codes et les deux adresses à programmer (NFC, QR) s'affichent sur la page suivante.
@@ -135,6 +147,8 @@ Dans `supabase/migrations/`, à lancer dans l'ordre. Toutes sont idempotentes (r
 | `0003_owner_features.sql` | lien Google modifiable, compte, page de liens, support | Oui (18 nov.) |
 | `0004_billing_admin.sql` | paiements, webhooks, outils admin, maintenance | Oui (18 nov.) |
 | `0005_google.sql` | connexion Google, fiches liées, avis, brouillons (inutilisé tant que `GBP_ENABLED` est éteint) | Oui (18 nov.) |
+| `0006_orders.sql` | commandes du site, `order_fulfill`, expédition | Oui (29 nov., notebook « 07 ») |
+| `0007_admin_delete_customer.sql` | suppression d’un client depuis l’admin (`admin_delete_customer`) | **À lancer** (sans elle, le bouton affiche un message et ne supprime rien) |
 
 Appliquées en production le 18 nov. 2026 via les notebooks Supabase « ReviewLah — 01 » à « 05 ». Vérification (notebook « 06 ») : les 55 fonctions, les 20 règles de sécurité et les colonnes des 17 tables sont identiques, au caractère près, à la base testée localement. Ta plaque 64Y3N est rattachée à l'entreprise et au lieu « NoMoneyBet », ses 5 scans sont conservés, et son Pro manuel est actif. Copie de sauvegarde des tables d'origine dans le schéma privé `backup_20261116`.
 
@@ -158,3 +172,4 @@ Sauvegarde avant migration : export complet des tables `plates`, `scans`, `admin
 6. ~~Google~~ : accès accordé, variables en place, vidéo publiée, application publiée le 9 déc. 2026.
 7. **Faire relire `/privacy` et `/terms`** (vente en ligne ouverte : à faire en priorité) par un juriste et renseigner `LEGAL_ENTITY_NAME`, `LEGAL_ENTITY_ADDRESS`, `LEGAL_GOVERNING_LAW`. La loi PDPA demande aussi un avis en malais : à faire traduire.
 8. ~~Bandeau « Private preview » et tunnel de démonstration~~ : remplacés par la vraie commande Stripe le 8 déc. 2026.
+9. **Lancer `supabase/migrations/0007_admin_delete_customer.sql`** dans Supabase > SQL Editor (pour « Delete this customer »).

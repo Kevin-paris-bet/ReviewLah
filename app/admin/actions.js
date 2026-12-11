@@ -2,16 +2,51 @@
 // Admin actions. Every database function called here checks public.is_admin() itself, and direct
 // table writes are limited to admins by row level security: a non-admin calling these gets nothing.
 import { redirect } from 'next/navigation';
+import { cookies } from 'next/headers';
 import { revalidatePath, revalidateTag } from 'next/cache';
-import { errorCode } from '../../lib/dashboard';
+import { errorCode, isMissingFunction } from '../../lib/dashboard';
 import { validateReviewUrl, isValidEmail, isUuid, isDateKey } from '../../lib/validation';
 import { session, go, text } from '../../lib/action-helpers';
 import { adminClient } from '../../lib/supabase/admin';
 import { providerByName } from '../../lib/payments';
 import { sendMonthlySummaries } from '../../lib/email/summaries';
+import { sendEmail } from '../../lib/email/send';
+import { shippedEmail, trackingText } from '../../lib/orders';
 import { previousMonthKey } from '../../lib/time';
 
 const customerPath = (id) => `/admin/customers/${id}`;
+const VIEW_COOKIE = 'rl_view_as';
+
+// Opens a customer's dashboard as they see it. Read-only: the dashboard's actions refuse to run
+// while this cookie is set (lib/action-helpers.js customerSession), and it expires after 2 hours.
+export async function viewAsCustomer(formData) {
+  const { supabase } = await session();
+  const { data: admin } = await supabase.rpc('is_admin');
+  if (admin !== true) go('/dashboard', 'error', 'not_allowed');
+  const companyId = text(formData, 'company_id', 40);
+  if (!isUuid(companyId)) go('/admin/customers', 'error', 'invalid');
+  const store = await cookies();
+  store.set(VIEW_COOKIE, companyId, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 2 * 3600 });
+  redirect('/dashboard');
+}
+
+// Deletes a customer (test accounts, mistakes). The admin types the customer name to confirm.
+export async function deleteCustomer(formData) {
+  const { supabase } = await session();
+  const id = text(formData, 'company_id', 40);
+  if (!isUuid(id)) redirect('/admin/customers');
+  const { error } = await supabase.rpc('admin_delete_customer', { p_company_id: id, p_confirm: text(formData, 'confirm', 100) });
+  if (error) go(customerPath(id), 'error', isMissingFunction(error) ? 'needs_migration' : errorCode(error));
+  revalidatePath('/admin', 'layout');
+  go('/admin/customers', 'ok', 'customer_deleted');
+}
+
+export async function exitCustomerView() {
+  const store = await cookies();
+  const id = store.get(VIEW_COOKIE)?.value || '';
+  store.delete(VIEW_COOKIE);
+  redirect(isUuid(id) ? customerPath(id) : '/admin/customers');
+}
 
 async function refreshPlates(supabase, businessId) {
   const { data } = await supabase.from('plates').select('code').eq('business_id', businessId);
@@ -227,8 +262,24 @@ export async function setOrderShipped(formData) {
   const id = text(formData, 'order_id', 40);
   const shipped = formData.get('shipped') === 'true';
   if (!isUuid(id)) redirect('/admin/orders');
-  const { error } = await supabase.rpc('admin_order_set_shipped', { p_order_id: id, p_shipped: shipped, p_tracking: text(formData, 'tracking', 200) || null });
+  const tracking = trackingText(text(formData, 'courier', 40), text(formData, 'tracking', 160)) || null;
+  const { data: before } = await supabase.from('orders').select('id,status,email,plan,quantity,business_name,company_id').eq('id', id).maybeSingle();
+  const { error } = await supabase.rpc('admin_order_set_shipped', { p_order_id: id, p_shipped: shipped, p_tracking: tracking });
   if (error) go('/admin/orders', 'error', errorCode(error));
+  // First time an order is marked shipped: the customer gets the tracking details by email.
+  let mailed = false;
+  if (shipped && before?.status === 'paid' && before.email) {
+    const message = shippedEmail({ ...before, tracking });
+    const sent = await sendEmail({ ...message, idempotencyKey: `order-shipped-${id}` });
+    mailed = Boolean(sent.ok);
+    const admin = adminClient();
+    if (admin && !sent.skipped) {
+      await admin.from('email_log').insert({
+        company_id: before.company_id, kind: 'order_shipped', period: id, to_email: before.email,
+        status: sent.ok ? 'sent' : 'failed', provider_id: sent.ok ? sent.id : null, error: sent.ok ? null : String(sent.error || '').slice(0, 300),
+      }).then(() => null, () => null);
+    }
+  }
   revalidatePath('/admin', 'layout');
-  go(shipped ? '/admin/orders?show=shipped' : '/admin/orders', 'ok', shipped ? 'shipped' : 'unshipped');
+  go(shipped ? '/admin/orders?show=shipped' : '/admin/orders', 'ok', shipped ? (mailed ? 'shipped_mailed' : 'shipped') : 'unshipped');
 }

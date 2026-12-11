@@ -4,6 +4,7 @@ import { formatMoney } from '../../../lib/plans';
 import { goUrl } from '../../../lib/env';
 import { Flash } from '../../ui/parts';
 import { setOrderShipped } from '../actions';
+import { COURIERS } from '../../../lib/orders';
 
 export const metadata = { title: 'Orders' };
 
@@ -71,8 +72,16 @@ export default async function Orders({ searchParams }) {
                   <form action={setOrderShipped} className="row">
                     <input type="hidden" name="order_id" value={o.id} />
                     <input type="hidden" name="shipped" value={o.status === 'paid' ? 'true' : 'false'} />
-                    {o.status === 'paid' && <input name="tracking" placeholder="Tracking number (optional)" maxLength={200} aria-label="Tracking number" />}
-                    <button className={`btn small ${o.status === 'paid' ? '' : 'out'}`} type="submit">{o.status === 'paid' ? 'Mark as shipped' : 'Back to “to ship”'}</button>
+                    {o.status === 'paid' && (
+                      <>
+                        <select name="courier" aria-label="Courier" defaultValue="">
+                          <option value="">Courier</option>
+                          {COURIERS.map((c) => <option key={c} value={c}>{c}</option>)}
+                        </select>
+                        <input name="tracking" placeholder="Tracking number or link" maxLength={160} aria-label="Tracking number or link" />
+                      </>
+                    )}
+                    <button className={`btn small ${o.status === 'paid' ? '' : 'out'}`} type="submit">{o.status === 'paid' ? 'Mark as shipped and email the customer' : 'Back to “to ship”'}</button>
                   </form>
                 )}
               </div>

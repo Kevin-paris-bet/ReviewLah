@@ -8,7 +8,7 @@ import { isUuid } from '../../../lib/validation';
 import { isInterval } from '../../../lib/plans';
 import { siteUrl } from '../../../lib/env';
 import { checkoutProvider, providerByName } from '../../../lib/payments';
-import { session, go, text } from '../../../lib/action-helpers';
+import { customerSession as session, go, text } from '../../../lib/action-helpers';
 
 export async function startCheckout(formData) {
   const { supabase } = await session();

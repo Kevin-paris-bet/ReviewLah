@@ -1,13 +1,15 @@
 import { requireAdmin, adminRpc } from '../../lib/admin';
 import { Flash, Stat } from '../ui/parts';
 import { BundleForm } from './parts';
+import { loadMoney } from '../../lib/admin-money';
+import { formatMoney } from '../../lib/plans';
 
 export const metadata = { title: 'Overview' };
 
 export default async function AdminHome({ searchParams }) {
   const sp = await searchParams;
   const { supabase } = await requireAdmin();
-  const o = await adminRpc(supabase, 'admin_overview');
+  const [o, money] = await Promise.all([adminRpc(supabase, 'admin_overview'), loadMoney(supabase)]);
   const n = (v) => Number(v || 0).toLocaleString('en-MY');
 
   return (
@@ -18,8 +20,14 @@ export default async function AdminHome({ searchParams }) {
       <div className="stats">
         <Stat label="Customers" value={n(o.companies)} sub={`${n(o.businesses)} locations`} />
         <Stat label="Plates" value={n(o.plates)} sub={`${n(o.plates_active)} active`} />
-        <Stat label="Pro locations" value={n(o.pro_locations)} sub={`${n(o.pro_paid)} paid${Number(o.past_due) ? `, ${n(o.past_due)} payment failed` : ''}`} />
+        <Stat label="Pro locations" value={n(o.pro_locations)} sub={`${n(money.paying)} paid online${Number(o.past_due) ? ` (${n(o.past_due)} payment failing)` : ''}${money.trialing ? `, ${n(money.trialing)} in free trial` : ''}`} />
         <Stat label="Scans today" value={n(o.scans_today)} sub={`${n(o.scans_7d)} in 7 days, ${n(o.scans_30d)} in 30 days`} />
+      </div>
+      <div className="stats" style={{ marginTop: 12 }}>
+        <Stat label="Received this month" value={formatMoney(money.receivedCents)} sub="Plates and Pro, paid online (Malaysia time)" />
+        <Stat label="Pro, per month" value={formatMoney(money.recurringCents)} sub={money.trialing ? `Paying Pro only. ${n(money.trialing)} more ${money.trialing === 1 ? 'starts' : 'start'} at the first scan` : 'Paying Pro, monthly and yearly'} />
+        <Stat label="Orders to ship" value={n(money.toShip)} sub={money.toShip ? <a href="/admin/orders">Open orders</a> : 'Nothing waiting'} />
+        <Stat label="Renewals cancelled" value={n(money.renewalCancelled)} sub="Pro ends at the end of the paid period" />
       </div>
       <p className="muted" style={{ marginTop: 10 }}>
         {n(o.scans_total)} scans in total. Days are counted in Malaysia time.

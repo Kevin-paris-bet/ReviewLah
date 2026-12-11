@@ -1,6 +1,6 @@
 'use client';
 // The few interactive pieces. Everything else in the dashboard is server-rendered HTML.
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useFormStatus } from 'react-dom';
 import { usePathname } from 'next/navigation';
 import { Icon } from './icons';
@@ -128,5 +128,26 @@ export function LinksEditor({ initial }) {
         <p className="muted">You can add up to {MAX_LINKS} links.</p>
       )}
     </div>
+  );
+}
+
+/**
+ * "Log out" with a confirmation step, so a mistaken tap does not log the owner out.
+ * action: the signOut server action.
+ */
+export function LogoutButton({ action, className = 'btn out small' }) {
+  const ref = useRef(null);
+  return (
+    <>
+      <button type="button" className={className} onClick={() => ref.current?.showModal()}>Log out</button>
+      <dialog ref={ref} className="confirm-dialog" aria-labelledby="logout-title">
+        <h2 id="logout-title">Log out of ReviewLah?</h2>
+        <p className="muted">You will need your email to log back in: we send you a login link and a code. Your plates keep working while you are logged out.</p>
+        <form action={action} className="row" style={{ justifyContent: 'flex-end', marginTop: 16 }}>
+          <button type="button" className="btn out" onClick={() => ref.current?.close()} autoFocus>Stay logged in</button>
+          <button type="submit" className="btn danger">Yes, log out</button>
+        </form>
+      </dialog>
+    </>
   );
 }

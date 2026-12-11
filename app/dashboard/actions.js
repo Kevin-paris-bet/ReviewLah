@@ -2,17 +2,19 @@
 // Everything a business owner can change. Each action validates its input, then calls a database
 // function that checks ownership again: nothing here trusts an id sent by the browser.
 import { redirect } from 'next/navigation';
+import { cookies } from 'next/headers';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { createClient } from '../../lib/supabase/server';
 import { errorCode } from '../../lib/dashboard';
 import { validateReviewUrl, isValidPhone, isValidEmail, isUuid, normalizeLinks } from '../../lib/validation';
 import { siteUrl } from '../../lib/env';
 import { notifySupport } from '../../lib/email/send';
-import { session, go, text } from '../../lib/action-helpers';
+import { customerSession as session, go, text } from '../../lib/action-helpers';
 
 export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();
+  (await cookies()).delete('rl_view_as');
   redirect('/login');
 }
 

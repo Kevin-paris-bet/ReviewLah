@@ -47,3 +47,10 @@ body:has(dialog[open]) .mobile-purchase-bar{visibility:hidden}
 }
 
 .cart-count{text-align:center;font-weight:700;padding:0 4px;border-radius:999px;box-sizing:border-box}.cart-count[hidden]{display:none}
+
+/* Address: postcode and city side by side, stacked on narrow screens. */
+.field-row{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:12px}
+.field-row>.field{min-width:0}
+@media (max-width:420px){.field-row{grid-template-columns:1fr;gap:0}}
+#delivery-other{margin-top:15px}
+.qty button:disabled{opacity:.4;cursor:not-allowed}

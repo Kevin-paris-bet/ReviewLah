@@ -325,4 +325,20 @@ details.open-reply>summary::-webkit-details-marker{display:none}
 details.open-reply[open]>summary{display:none}
 .ai-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
 .ai-row .muted{font-size:13px}
+.confirm-dialog{border:0;border-radius:18px;padding:22px;max-width:420px;width:calc(100% - 32px);box-shadow:0 20px 60px rgba(11,33,67,.25);color:var(--ink)}
+.confirm-dialog::backdrop{background:rgba(11,33,67,.45)}
+.confirm-dialog h2{margin:0 0 6px;font-size:20px}
+.confirm-dialog p{font-size:15px;margin:0}
+.top-help{min-width:36px;padding:6px 8px}.top-help svg{width:18px;height:18px}
+@media(min-width:900px){.top-help{display:none}}
+.visually-hidden{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.order-card{border-color:#bcd0f5}
+ol.osteps{list-style:none;margin:12px 0 0;padding:0}
+.ostep{position:relative;display:flex;gap:12px;padding:0 0 14px;font-size:14px}
+.ostep:last-child{padding-bottom:0}
+.ostep:not(:last-child)::before{content:'';position:absolute;left:11px;top:24px;bottom:2px;width:2px;background:var(--line)}
+.ostep .dot{flex:none;position:relative;z-index:1;width:24px;height:24px;border-radius:99px;border:2px solid #c9d6e8;background:#fff;display:grid;place-items:center}
+.ostep.done .dot{background:var(--ok);border-color:var(--ok);color:#fff}.ostep.done .dot svg{width:14px;height:14px}
+.ostep.current .dot{border-color:var(--blue);box-shadow:0 0 0 4px var(--pale)}
+.ostep .muted{font-size:14px;margin-top:1px;overflow-wrap:anywhere}
 @media print{.nav,.top{display:none}.main{padding:0}}

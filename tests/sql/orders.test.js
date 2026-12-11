@@ -91,3 +91,44 @@ describe('orders paid on the site', () => {
     expect((await db.query("select count(*)::int as n from public.orders where status = 'pending'")).rows[0].n).toBe(1);
   });
 });
+
+describe('deleting a customer from the admin', () => {
+  let db; let admin; let owner;
+  beforeAll(async () => {
+    db = await createDb();
+    admin = await createUser(db, 'admin@reviewlah.my');
+    await makeAdmin(db, admin);
+    owner = await createUser(db, 'test@kopi.my');
+  });
+
+  it('removes the customer, its locations, plates and scans, and keeps the order for the records', async () => {
+    const id = await newOrder(db, { email: 'test@kopi.my', business_name: 'Test Kopi', plan: 'basic' });
+    const done = await fulfill(db, id, { p_subscription_id: null, p_payment_id: 'pi_t' });
+    const plates = (await db.query('select id from public.plates where business_id = $1', [done.business_id])).rows;
+    await db.query("insert into public.scans (plate_id, source) values ($1, 'nfc'), ($1, 'qr')", [plates[0].id]);
+
+    const typo = await rejected(asUser(db, admin, (tx) => rpc(tx, 'admin_delete_customer', { p_company_id: done.company_id, p_confirm: 'Test Kopi!' })));
+    expect(typo.message).toMatch(/confirm_mismatch/);
+    const notAdmin = await rejected(asUser(db, owner, (tx) => rpc(tx, 'admin_delete_customer', { p_company_id: done.company_id, p_confirm: 'Test Kopi' })));
+    expect(notAdmin.message).toMatch(/not_allowed/);
+
+    const out = await asUser(db, admin, (tx) => rpc(tx, 'admin_delete_customer', { p_company_id: done.company_id, p_confirm: ' test kopi ' }));
+    expect(out).toMatchObject({ name: 'Test Kopi', locations: 1, plates: 2 });
+    const left = async (sql, args) => (await db.query(sql, args)).rows[0].n;
+    expect(await left('select count(*)::int as n from public.companies where id = $1', [done.company_id])).toBe(0);
+    expect(await left('select count(*)::int as n from public.businesses where id = $1', [done.business_id])).toBe(0);
+    expect(await left('select count(*)::int as n from public.scans where plate_id = $1', [plates[0].id])).toBe(0);
+    const order = (await db.query('select status, company_id, business_id from public.orders where id = $1', [id])).rows[0];
+    expect(order).toMatchObject({ status: 'paid', company_id: null, business_id: null });
+    expect(await left("select count(*)::int as n from public.audit_log where action = 'company.deleted' and entity_id = $1", [done.company_id])).toBe(1);
+  });
+
+  it('refuses while a paid Pro plan is still running', async () => {
+    const id = await newOrder(db, { email: 'pro@kopi.my', business_name: 'Pro Kopi', plan: 'month' });
+    const done = await fulfill(db, id, { p_checkout_id: 'cs_pro', p_subscription_id: 'sub_pro', p_payment_id: 'in_pro' });
+    await db.query("insert into public.subscriptions (business_id, status, provider, provider_subscription_id, billing_interval) values ($1, 'trialing', 'stripe', 'sub_pro', 'month')", [done.business_id]);
+    const err = await rejected(asUser(db, admin, (tx) => rpc(tx, 'admin_delete_customer', { p_company_id: done.company_id, p_confirm: 'Pro Kopi' })));
+    expect(err.message).toMatch(/has_paid_subscription/);
+    expect((await db.query('select count(*)::int as n from public.companies where id = $1', [done.company_id])).rows[0].n).toBe(1);
+  });
+});
