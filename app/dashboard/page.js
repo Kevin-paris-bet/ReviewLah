@@ -42,7 +42,8 @@ async function proInsights(data, b, google) {
 // Orders are not readable with the owner's key: read on the server, filtered by the owner's company.
 async function openOrders(data) {
   const companyId = data.company?.id;
-  const waiting = data.businesses.filter((b) => !b.last_scan_at).map((b) => b.id);
+  // Locations with a plate that has never been scanned (a test order whose plates were removed shows nothing).
+  const waiting = data.businesses.filter((b) => !b.last_scan_at && b.plates.length > 0).map((b) => b.id);
   const admin = adminClient();
   if (!companyId || waiting.length === 0 || !admin) return {};
   const { data: rows } = await admin.from('orders')

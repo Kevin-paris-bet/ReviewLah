@@ -18,8 +18,10 @@ function Step({ done, current, title, children }) {
 
 /** order: row from public.orders; business: the location from the dashboard data; googleEnabled: GBP on. */
 export function OrderProgress({ order, business, googleEnabled }) {
-  const listingOk = !isPlaceholderReviewUrl(business.review_url);
   const shipped = order.status === 'shipped';
+  // A parcel only leaves once the listing is confirmed.
+  const listingOk = shipped || !isPlaceholderReviewUrl(business.review_url);
+  const trial = business.subscription?.status === 'trialing';
   const scanned = Boolean(business.last_scan_at);
   const pro = order.plan !== 'basic';
   const tracking = String(order.tracking || '').trim();
@@ -42,9 +44,9 @@ export function OrderProgress({ order, business, googleEnabled }) {
             : 'We configure the NFC and QR, test them, then ship (2 to 3 working days, free in Malaysia).'}
         </Step>
         <Step done={scanned} current={shipped && !scanned} title="Place it and tap it once">
-          Put it where customers pay or wait, then tap it with your phone: your Google review page should open.{pro ? ' Your Pro billing starts with this first scan (at the latest 14 days after your order).' : ''}
+          Put it where customers pay or wait, then tap it with your phone: your Google review page should open.{trial ? ' Your Pro billing starts with this first scan (at the latest 14 days after your order).' : ''}
         </Step>
-        {pro && googleEnabled && (
+        {business.is_pro && googleEnabled && (
           <Step title="Connect your Google Business Profile">
             To see your reviews and reply here. <a href="/dashboard/google">Connect Google</a>
           </Step>

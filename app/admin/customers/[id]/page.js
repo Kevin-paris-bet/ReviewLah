@@ -128,7 +128,7 @@ export default async function Customer({ params, searchParams }) {
         </div>
         <form action={viewAsCustomer}>
           <input type="hidden" name="company_id" value={company.id} />
-          <Submit className="btn out small">View their dashboard</Submit>
+          <Submit className="btn out small" pending="Opening…">View their dashboard</Submit>
         </form>
       </div>
       <Flash sp={sp} />
@@ -372,7 +372,7 @@ export default async function Customer({ params, searchParams }) {
               <label htmlFor="confirm-name">Type <strong>{company.name}</strong> to confirm</label>
               <input id="confirm-name" name="confirm" required maxLength={100} autoComplete="off" />
             </div>
-            <Submit className="btn danger small">Delete for good</Submit>
+            <Submit className="btn danger small" pending="Deleting…">Delete for good</Submit>
           </form>
         </Confirm>
       </section>
