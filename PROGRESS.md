@@ -8,7 +8,7 @@ Dernière mise à jour : 12 déc. 2026 — retours client et admin (suivi de com
 
 | Phase | Contenu | État |
 | --- | --- | --- |
-| 1 | Données et performances | Livré. Migrations 0001–0006 appliquées en production ; 0007 (suppression d’un client) à lancer |
+| 1 | Données et performances | Livré. Migrations 0001–0007 appliquées en production |
 | 2 | Dashboard Basic | Livré |
 | 3 | Dashboard Pro (hors Google) | Livré |
 | 4 | Abonnement et paiement | Livré et validé en mode test Stripe le 29 nov. (paiement, Pro, facture, emails, annulation, reprise, fin immédiate admin). Passé en live le 29 nov. et validé par un vrai paiement (RM29, Pro activé, webhook live reçu, abonnement arrêté depuis l’admin, paiement à rembourser dans Stripe). Un remboursement complet fait dans Stripe passe le paiement en « REFUNDED » côté site (depuis le 8 déc.) |
@@ -148,7 +148,7 @@ Dans `supabase/migrations/`, à lancer dans l'ordre. Toutes sont idempotentes (r
 | `0004_billing_admin.sql` | paiements, webhooks, outils admin, maintenance | Oui (18 nov.) |
 | `0005_google.sql` | connexion Google, fiches liées, avis, brouillons (inutilisé tant que `GBP_ENABLED` est éteint) | Oui (18 nov.) |
 | `0006_orders.sql` | commandes du site, `order_fulfill`, expédition | Oui (29 nov., notebook « 07 ») |
-| `0007_admin_delete_customer.sql` | suppression d’un client depuis l’admin (`admin_delete_customer`) | **À lancer** (sans elle, le bouton affiche un message et ne supprime rien) |
+| `0007_admin_delete_customer.sql` | suppression d’un client depuis l’admin (`admin_delete_customer`) | Oui (13 déc., SQL Editor) |
 
 Appliquées en production le 18 nov. 2026 via les notebooks Supabase « ReviewLah — 01 » à « 05 ». Vérification (notebook « 06 ») : les 55 fonctions, les 20 règles de sécurité et les colonnes des 17 tables sont identiques, au caractère près, à la base testée localement. Ta plaque 64Y3N est rattachée à l'entreprise et au lieu « NoMoneyBet », ses 5 scans sont conservés, et son Pro manuel est actif. Copie de sauvegarde des tables d'origine dans le schéma privé `backup_20261116`.
 
@@ -172,4 +172,4 @@ Sauvegarde avant migration : export complet des tables `plates`, `scans`, `admin
 6. ~~Google~~ : accès accordé, variables en place, vidéo publiée, application publiée le 9 déc. 2026.
 7. **Faire relire `/privacy` et `/terms`** (vente en ligne ouverte : à faire en priorité) par un juriste et renseigner `LEGAL_ENTITY_NAME`, `LEGAL_ENTITY_ADDRESS`, `LEGAL_GOVERNING_LAW`. La loi PDPA demande aussi un avis en malais : à faire traduire.
 8. ~~Bandeau « Private preview » et tunnel de démonstration~~ : remplacés par la vraie commande Stripe le 8 déc. 2026.
-9. **Lancer `supabase/migrations/0007_admin_delete_customer.sql`** dans Supabase > SQL Editor (pour « Delete this customer »).
+9. ~~Lancer `0007_admin_delete_customer.sql`~~ : fait le 13 déc. 2026.
