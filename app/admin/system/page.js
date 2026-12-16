@@ -78,11 +78,11 @@ export default async function System({ searchParams }) {
             <p>Alerts go to <strong>{telegram.chat.name || telegram.chat.id}</strong>.</p>
             <div className="row">
               <form action={telegramTest}><Submit className="btn small" pending="Sending…">Send a test alert</Submit></form>
-              <a className="btn out small" href="/admin/system?telegram=find">Change chat</a>
+              <a className="btn out small" href={`/admin/system?telegram=find&t=${Date.now()}`}>Change chat</a>
             </div>
           </div>
         ) : sp.telegram !== 'find' && (
-          <p>Send any message (for example “hello”) to your bot in Telegram, then <a className="btn small" href="/admin/system?telegram=find">Find my chat</a></p>
+          <p>Send any message (for example “hello”) to your bot in Telegram, then <a className="btn small" href={`/admin/system?telegram=find&t=${Date.now()}`}>Find my chat</a></p>
         ))}
         {telegramToken() && sp.telegram === 'find' && (
           telegram.found?.ok === false ? <div className="warn">Telegram did not answer: {telegram.found.error}. Check the token in Vercel.</div>
@@ -99,7 +99,7 @@ export default async function System({ searchParams }) {
                   </li>
                 ))}
               </ul>
-            ) : <p className="muted">No message found yet. Send “hello” to your bot in Telegram, then <a href="/admin/system?telegram=find">look again</a>.</p>
+            ) : <p className="muted">No message found yet. Send “hello” to your bot in Telegram, then <a href={`/admin/system?telegram=find&t=${Date.now()}`}>look again</a>.</p>
         )}
       </section>
 
