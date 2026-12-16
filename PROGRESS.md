@@ -2,13 +2,13 @@
 
 Mis à jour à chaque étape. Pour reprendre dans une nouvelle conversation : « reprends depuis PROGRESS.md ».
 
-Dernière mise à jour : 12 déc. 2026 — retours client et admin (suivi de commande, Pro facturé au premier scan, adresse saisie une fois, outils admin). Voir « Retours client et admin (12 déc. 2026) ».
+Dernière mise à jour : 16 déc. 2026 — WhatsApp, alertes Telegram, fiche Google confirmée par l’admin, connexion Google gérée par ReviewLah, email « first week ». Voir « Suite des retours (16 déc. 2026) ».
 
 ## Où on en est
 
 | Phase | Contenu | État |
 | --- | --- | --- |
-| 1 | Données et performances | Livré. Migrations 0001–0007 appliquées en production |
+| 1 | Données et performances | Livré. Migrations 0001–0007 appliquées en production ; 0008 à lancer |
 | 2 | Dashboard Basic | Livré |
 | 3 | Dashboard Pro (hors Google) | Livré |
 | 4 | Abonnement et paiement | Livré et validé en mode test Stripe le 29 nov. (paiement, Pro, facture, emails, annulation, reprise, fin immédiate admin). Passé en live le 29 nov. et validé par un vrai paiement (RM29, Pro activé, webhook live reçu, abonnement arrêté depuis l’admin, paiement à rembourser dans Stripe). Un remboursement complet fait dans Stripe passe le paiement en « REFUNDED » côté site (depuis le 8 déc.) |
@@ -109,6 +109,15 @@ Après la relecture « dans la peau du client » puis de l’admin, points valid
 - **Admin** : chiffres d’argent sur l’accueil (reçu ce mois-ci, Pro par mois, commandes à expédier, renouvellements annulés) ; « View their dashboard » ouvre le dashboard du client en lecture seule (bandeau, toutes les actions refusées, cookie de 2 h, sans migration) ; « Delete this customer » (nom à retaper, refusé tant qu’un Pro payant tourne) via la migration `0007_admin_delete_customer.sql`.
 - Tests : 214 tests unitaires, smoke de l’app (109 vérifications + parcours Google) dont commande complète, essai, fin d’essai au premier scan, vue client.
 
+### Suite des retours (16 déc. 2026)
+
+- **WhatsApp (+60 17-816 0732)** : bouton flottant sur tout le site (au-dessus de la barre d’achat sur téléphone), boutons « WhatsApp » dans l’admin avec un message prêt : commande non payée (relance de panier), commande payée ou expédiée, demande de support, fiche client. Rien n’est envoyé automatiquement.
+- **Alertes Telegram** (`TELEGRAM_BOT_TOKEN` dans Vercel, chat choisi dans `/admin/system`, enregistré dans `app_settings`) : commande payée, message au support, paiement échoué, Pro démarré / terminé, renouvellement annulé ou repris, facturation Pro démarrée au premier scan, avis 1–2 étoiles, problème de webhook ou de tâche quotidienne, et un résumé chaque matin à 9 h.
+- **Fiche Google à confirmer** : badge « LISTING TO CONFIRM » dans `/admin/orders`, champ pour coller le lien + « Confirm listing and email the customer » (toutes les plaques du lieu suivent, email « We found your Google listing »), avertissement avant « Mark as shipped ».
+- **Connexion Google gérée par ReviewLah** : le client approuve ReviewLah comme gestionnaire de sa fiche sur Google ; dans `/admin/google`, Kevin relie la fiche au lieu Pro avec le compte Google de ReviewLah (celui connecté depuis son propre dashboard). Les alertes d’avis partent au client, un client ne voit que ses lieux, les réponses passent par la connexion de la fiche. « Connect Google » reste possible pour le client. Textes mis à jour : carte commande, emails, page Google, conditions, confidentialité.
+- **Emails** : pas de résumé mensuel si le premier scan date de moins de 14 jours avant la fin du mois ; email « Your first week » 7 jours après le premier scan (scans, NFC / QR, heure de pointe, plaque la plus utilisée, avis Google de la semaine, un conseil).
+- Migration `0008_google_agency_settings.sql` (à lancer). Tests : 228 tests unitaires, smoke 112 vérifications + parcours Google.
+
 ## Phase 5 — ce qui est fait
 
 - `/admin` : chiffres clés et **un seul formulaire** pour créer entreprise + lieu + plaques (+ Pro manuel). Les codes et les deux adresses à programmer (NFC, QR) s'affichent sur la page suivante.
@@ -149,6 +158,7 @@ Dans `supabase/migrations/`, à lancer dans l'ordre. Toutes sont idempotentes (r
 | `0005_google.sql` | connexion Google, fiches liées, avis, brouillons (inutilisé tant que `GBP_ENABLED` est éteint) | Oui (18 nov.) |
 | `0006_orders.sql` | commandes du site, `order_fulfill`, expédition | Oui (29 nov., notebook « 07 ») |
 | `0007_admin_delete_customer.sql` | suppression d’un client depuis l’admin (`admin_delete_customer`) | Oui (13 déc., SQL Editor) |
+| `0008_google_agency_settings.sql` | fiches Google gérées par ReviewLah, réglages admin (chat Telegram) | **À lancer** |
 
 Appliquées en production le 18 nov. 2026 via les notebooks Supabase « ReviewLah — 01 » à « 05 ». Vérification (notebook « 06 ») : les 55 fonctions, les 20 règles de sécurité et les colonnes des 17 tables sont identiques, au caractère près, à la base testée localement. Ta plaque 64Y3N est rattachée à l'entreprise et au lieu « NoMoneyBet », ses 5 scans sont conservés, et son Pro manuel est actif. Copie de sauvegarde des tables d'origine dans le schéma privé `backup_20261116`.
 
@@ -173,3 +183,4 @@ Sauvegarde avant migration : export complet des tables `plates`, `scans`, `admin
 7. **Faire relire `/privacy` et `/terms`** (vente en ligne ouverte : à faire en priorité) par un juriste et renseigner `LEGAL_ENTITY_NAME`, `LEGAL_ENTITY_ADDRESS`, `LEGAL_GOVERNING_LAW`. La loi PDPA demande aussi un avis en malais : à faire traduire.
 8. ~~Bandeau « Private preview » et tunnel de démonstration~~ : remplacés par la vraie commande Stripe le 8 déc. 2026.
 9. ~~Lancer `0007_admin_delete_customer.sql`~~ : fait le 13 déc. 2026.
+10. **Lancer `0008_google_agency_settings.sql`** dans Supabase > SQL Editor, puis relier le chat Telegram dans `/admin/system`.

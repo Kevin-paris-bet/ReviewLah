@@ -12,6 +12,7 @@ const ITEMS = [
   { href: '/admin/plates', text: 'Plates', icon: 'plate' },
   { href: '/admin/subscriptions', text: 'Plans', icon: 'card' },
   { href: '/admin/support', text: 'Support', icon: 'help' },
+  { href: '/admin/google', text: 'Google', icon: 'star', desk: true },
   { href: '/admin/system', text: 'System', icon: 'settings', desk: true },
 ];
 

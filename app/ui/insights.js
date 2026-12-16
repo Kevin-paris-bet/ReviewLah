@@ -47,8 +47,8 @@ export function SincePlate({ business, google }) {
     return (
       <section className="card" aria-label="Google results">
         <h3>See what your plate does for your Google reviews</h3>
-        <p className="muted" style={{ fontSize: 15 }}>Connect your Google Business Profile: we compare your new Google reviews per month before and since your plate, and show your Google rating.</p>
-        <a className="btn small" href="/dashboard/google">Connect Google</a>
+        <p className="muted" style={{ fontSize: 15 }}>Once your Google listing is connected, we compare your new Google reviews per month before and since your plate, and show your Google rating. We do it for you: approve ReviewLah when Google emails you about your listing.</p>
+        <a className="btn small out" href="/dashboard/google">How it works</a>
       </section>
     );
   }

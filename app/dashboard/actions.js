@@ -10,6 +10,7 @@ import { validateReviewUrl, isValidPhone, isValidEmail, isUuid, normalizeLinks }
 import { siteUrl } from '../../lib/env';
 import { notifySupport } from '../../lib/email/send';
 import { customerSession as session, go, text } from '../../lib/action-helpers';
+import { notifyAdmin } from '../../lib/telegram';
 
 export async function signOut() {
   const supabase = await createClient();
@@ -106,6 +107,7 @@ export async function sendSupportRequest(formData) {
   if (error) go(back, 'error', errorCode(error));
   // Best effort: the request is saved either way and visible in the admin.
   await notifySupport({ from: user.email, topic, message }).catch(() => {});
+  await notifyAdmin(`💬 Support (${topic}) from ${user.email}:\n${message.slice(0, 600)}\nhttps://www.reviewlah.my/admin/support`);
   go(back, 'ok', 'support');
 }
 

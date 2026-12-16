@@ -3,6 +3,7 @@ import { adminClient } from '../../../../lib/supabase/admin';
 import { providerByName } from '../../../../lib/payments';
 import { notifyBillingChange } from '../../../../lib/email/billing';
 import { fulfillOrder } from '../../../../lib/orders';
+import { notifyAdmin } from '../../../../lib/telegram';
 
 export const dynamic = 'force-dynamic';
 
@@ -52,6 +53,7 @@ export async function POST(request, { params }) {
       return NextResponse.json({ received: true, outcome: result.first ? 'order_created' : 'order_already_created' });
     } catch (e) {
       console.error('[webhook] order not fulfilled', provider.name, event.id, e?.message);
+      await notifyAdmin(`🚨 Payment webhook problem (${event.type || 'event'} ${event.id}). Check /admin/system and Stripe.`).catch(() => {});
       return NextResponse.json({ error: 'not applied' }, { status: 500 });
     }
   }
@@ -65,6 +67,7 @@ export async function POST(request, { params }) {
   });
   if (error) {
     console.error('[webhook] billing_apply_event failed', provider.name, event.id, error.message);
+    await notifyAdmin(`🚨 Payment webhook problem (${event.type || 'event'} ${event.id}). Check /admin/system and Stripe.`).catch(() => {});
     return NextResponse.json({ error: 'not applied' }, { status: 500 });
   }
   after(() => notifyBillingChange(admin, data).catch((e) => console.error('[webhook] email failed', e?.message)));

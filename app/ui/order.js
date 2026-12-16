@@ -17,7 +17,7 @@ function Step({ done, current, title, children }) {
 }
 
 /** order: row from public.orders; business: the location from the dashboard data; googleEnabled: GBP on. */
-export function OrderProgress({ order, business, googleEnabled }) {
+export function OrderProgress({ order, business, googleEnabled, googleLinked = false }) {
   const shipped = order.status === 'shipped';
   // A parcel only leaves once the listing is confirmed.
   const listingOk = shipped || !isPlaceholderReviewUrl(business.review_url);
@@ -47,8 +47,10 @@ export function OrderProgress({ order, business, googleEnabled }) {
           Put it where customers pay or wait, then tap it with your phone: your Google review page should open.{trial ? ' Your Pro billing starts with this first scan (at the latest 14 days after your order).' : ''}
         </Step>
         {business.is_pro && googleEnabled && (
-          <Step title="Connect your Google Business Profile">
-            To see your reviews and reply here. <a href="/dashboard/google">Connect Google</a>
+          <Step done={googleLinked} title={googleLinked ? 'Google reviews connected' : 'Approve ReviewLah on Google'}>
+            {googleLinked
+              ? 'Your Google reviews now appear in your dashboard.'
+              : <>You will receive an email from Google asking you to approve ReviewLah as a manager of your listing. Click Approve: we connect your reviews for you. <a href="/dashboard/google">Prefer to do it yourself?</a></>}
           </Step>
         )}
       </ol>

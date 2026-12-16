@@ -8,6 +8,8 @@ import { Flash, PlanBadge, Confirm } from '../../../ui/parts';
 import { Submit } from '../../../ui/client';
 import { BundleForm, PlateAddresses } from '../../parts';
 import { updateCompany, setCompanyEmail, updateLocation, setPro, manageSubscription, addPlates, updatePlate, sendTestSummary, viewAsCustomer, deleteCustomer } from '../../actions';
+import { waLink } from '../../../../lib/whatsapp';
+import { Icon } from '../../../ui/icons';
 
 export const metadata = { title: 'Customer' };
 
@@ -126,10 +128,15 @@ export default async function Customer({ params, searchParams }) {
             {company.owner_email || 'No login email'} · {company.has_login ? 'has logged in' : 'never logged in'} · customer since {formatDate(company.created_at)}
           </p>
         </div>
-        <form action={viewAsCustomer}>
-          <input type="hidden" name="company_id" value={company.id} />
-          <Submit className="btn out small" pending="Opening…">View their dashboard</Submit>
-        </form>
+        <div className="row">
+          {waLink(company.whatsapp || company.phone, `Hi ${String(company.contact_name || '').split(' ')[0] || 'there'}, this is Kevin from ReviewLah. `) && (
+            <a className="btn small wa-btn" href={waLink(company.whatsapp || company.phone, `Hi ${String(company.contact_name || '').split(' ')[0] || 'there'}, this is Kevin from ReviewLah. `)} target="_blank" rel="noopener noreferrer"><Icon name="whatsapp" /> WhatsApp</a>
+          )}
+          <form action={viewAsCustomer}>
+            <input type="hidden" name="company_id" value={company.id} />
+            <Submit className="btn out small" pending="Opening…">View their dashboard</Submit>
+          </form>
+        </div>
       </div>
       <Flash sp={sp} />
       {sp.detail && sp.error && <div className="err" role="alert">{String(sp.detail).slice(0, 300)}</div>}

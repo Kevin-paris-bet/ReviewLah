@@ -57,7 +57,7 @@ export default async function Google({ searchParams }) {
       <div className="page-head">
         <div>
           <h1>Google connection</h1>
-          <p className="muted">Connect your Google Business Profile to see new reviews here and reply faster. Part of Pro.</p>
+          <p className="muted">See your Google reviews here and reply faster. Part of Pro.</p>
         </div>
       </div>
       <Flash sp={sp} />
@@ -77,20 +77,49 @@ export default async function Google({ searchParams }) {
         return (
           <div key={company.id}>
             <section className="card" aria-label={`Google connection of ${company.name}`}>
-              {!connection && (
-                <>
-                  <h2>Connect your Google Business Profile</h2>
-                  <Explain />
-                  {configured ? (
-                    <form action={connectGoogle}>
-                      <input type="hidden" name="company_id" value={company.id} />
-                      <Submit pending="Opening Google…">Connect Google</Submit>
-                    </form>
-                  ) : (
-                    <div className="note">The Google connection is being set up on our side. It will open here soon.</div>
-                  )}
-                </>
-              )}
+              {!connection && (() => {
+                const managed = businesses.filter((b) => linkOf(b.id));
+                return (
+                  <>
+                    <h2>{managed.length ? 'Your Google reviews are connected by ReviewLah' : 'We connect your Google reviews for you'}</h2>
+                    {managed.length ? (
+                      <ul className="checks">
+                        {managed.map((b) => {
+                          const l = linkOf(b.id);
+                          return (
+                            <li key={b.id}>
+                              <strong>{b.name}</strong>: linked to {l.title}{l.address ? `, ${l.address}` : ''}.{' '}
+                              {b.is_pro && <a href={`/dashboard/reviews?location=${b.id}`}>See reviews</a>}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    ) : (
+                      <p>
+                        With Pro, you do not need to sign in to Google here. We ask Google for manager access to your listing:
+                        you receive an email from Google, click <strong>Approve</strong>, and we link your listing for you.
+                        Your reviews then appear in your dashboard, with an alert for each new one and AI reply drafts.
+                      </p>
+                    )}
+                    <p className="muted">
+                      Replies are only published when you approve them. To stop, remove ReviewLah (contact.reviewlah@gmail.com) from the managers of your listing on Google, or write to us.
+                    </p>
+                    <details className="faq" style={{ borderTop: "1px solid var(--line)", marginTop: 8 }}>
+                      <summary>Prefer to connect your own Google account?</summary>
+                      <h3>Connect your Google Business Profile</h3>
+                      <Explain />
+                      {configured ? (
+                        <form action={connectGoogle}>
+                          <input type="hidden" name="company_id" value={company.id} />
+                          <Submit pending="Opening Google…">Connect Google</Submit>
+                        </form>
+                      ) : (
+                        <div className="note">The Google connection is being set up on our side. It will open here soon.</div>
+                      )}
+                    </details>
+                  </>
+                );
+              })()}
               {connection && (
                 <>
                   <div className="card-head">

@@ -60,7 +60,7 @@ export default function Terms() {
 
       <h2>6. Google connection (optional)</h2>
       <ul>
-        <li>You may connect your Google Business Profile so that we can show your reviews and help you reply. You confirm that you are allowed to manage the listings you link.</li>
+        <li>You may connect your Google Business Profile, or approve ReviewLah as a manager of your listing so that we connect it for you, so that we can show your reviews and help you reply. You confirm that you are allowed to manage the listings you link. You can remove ReviewLah’s access on Google at any time.</li>
         <li>Replies are published on Google only when you approve them. You are responsible for the content of the replies you publish.</li>
         <li>AI drafts are suggestions. Read and correct them before approving: they can contain mistakes.</li>
         <li>You can disconnect Google and delete the imported data at any time. Our <a href="/privacy#google">privacy policy</a> explains what is read, stored and deleted.</li>

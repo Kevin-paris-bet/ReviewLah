@@ -14,6 +14,7 @@ function fakeDb(tables) {
       gte: (k, v) => { rows = rows.filter((r) => r[k] >= v); return q; },
       order: (k, { ascending = true } = {}) => { rows.sort((a, b) => (a[k] < b[k] ? -1 : a[k] > b[k] ? 1 : 0) * (ascending ? 1 : -1)); return q; },
       limit: (n) => { rows = rows.slice(0, n); return q; },
+      maybeSingle: () => Promise.resolve({ data: rows[0] || null, error: null }),
       insert: (row) => { inserted.push({ table: name, row }); return Promise.resolve({ data: null, error: null }); },
       then: (resolve, reject) => Promise.resolve({ data: rows, error: null }).then(resolve, reject),
     };

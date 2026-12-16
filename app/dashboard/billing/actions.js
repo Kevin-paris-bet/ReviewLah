@@ -9,6 +9,7 @@ import { isInterval } from '../../../lib/plans';
 import { siteUrl } from '../../../lib/env';
 import { checkoutProvider, providerByName } from '../../../lib/payments';
 import { customerSession as session, go, text } from '../../../lib/action-helpers';
+import { notifyAdmin } from '../../../lib/telegram';
 
 export async function startCheckout(formData) {
   const { supabase } = await session();
@@ -56,7 +57,7 @@ export async function setRenewal(formData) {
   const cancel = formData.get('cancel') === 'true';
   const back = '/dashboard/billing';
   if (!isUuid(id)) redirect(back);
-  const { data: sub } = await supabase.from('subscriptions').select('id,provider,provider_subscription_id,status').eq('id', id).maybeSingle();
+  const { data: sub } = await supabase.from('subscriptions').select('id,business_id,provider,provider_subscription_id,status').eq('id', id).maybeSingle();
   if (!sub) go(back, 'error', 'not_allowed');
   if (sub.provider === 'manual') go(back, 'error', 'managed_by_support');
   const provider = providerByName(sub.provider);
@@ -69,6 +70,8 @@ export async function setRenewal(formData) {
   }
   const { error } = await supabase.rpc('billing_set_cancel', { p_subscription_id: id, p_cancel: cancel });
   if (error) go(back, 'error', errorCode(error));
+  const { data: business } = await supabase.from('businesses').select('name,company_id').eq('id', sub.business_id).maybeSingle();
+  await notifyAdmin(`${cancel ? '↩️' : '🔁'} ${business?.name || 'A customer'} ${cancel ? 'cancelled the Pro renewal (Pro stays until the end of the paid period)' : 'turned the Pro renewal back on'}.\nhttps://www.reviewlah.my/admin/customers/${business?.company_id || ''}`);
   revalidatePath('/dashboard', 'layout');
   go(back, 'ok', cancel ? 'cancel' : 'resume');
 }

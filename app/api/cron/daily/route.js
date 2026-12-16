@@ -6,6 +6,9 @@ import { gbpEnabled } from '../../../../lib/env';
 import { sendMonthlySummaries } from '../../../../lib/email/summaries';
 import { syncAllConnections } from '../../../../lib/google/sync';
 import { endTrialsOnFirstScan } from '../../../../lib/billing-trials';
+import { sendFirstWeekEmails } from '../../../../lib/email/first-week';
+import { dailyDigest } from '../../../../lib/digest';
+import { notifyAdmin } from '../../../../lib/telegram';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -37,8 +40,17 @@ export async function GET(request) {
     out.monthly_summary = await sendMonthlySummaries(admin, { month: previousMonthKey(), deadline: started + 30000 });
   }
 
+  out.first_week = await sendFirstWeekEmails(admin, { deadline: started + 38000 }).catch((error) => ({ error: error?.message || 'failed' }));
+
   if (gbpEnabled()) {
     out.google = await syncAllConnections(admin, { deadline: started + 50000 }).catch((error) => ({ error: error?.message || 'sync failed' }));
+  }
+
+  // Morning summary on Telegram (the job runs at 9:00 in Kuala Lumpur), with any problem above.
+  const problems = Object.entries(out).filter(([, v]) => v && typeof v === 'object' && v.error).map(([k, v]) => `${k}: ${v.error}`);
+  const digest = await dailyDigest(admin).catch(() => null);
+  if (digest || problems.length) {
+    out.telegram = await notifyAdmin([digest, problems.length ? `🚨 Daily job problems:\n${problems.join('\n')}` : ''].filter(Boolean).join('\n\n'), { admin });
   }
 
   return NextResponse.json({ ok: true, ms: Date.now() - started, ...out });

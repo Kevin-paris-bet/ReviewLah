@@ -178,7 +178,7 @@ describe('order emails', () => {
   it('tells a Pro customer that Pro billing starts at the first scan', () => {
     const { customer } = orderEmails(order, { plate_codes: ['ABCDE'], existing_customer: false });
     expect(customer.text).toContain('free until the first scan of your plate (at the latest 14 days after your order)');
-    expect(customer.text).toContain('connect your Google Business Profile');
+    expect(customer.text).toContain('click Approve');
     const basic = orderEmails({ ...order, plan: 'basic' }, { plate_codes: ['ABCDE'], existing_customer: false }).customer;
     expect(basic.text).not.toContain('Google Business Profile');
   });

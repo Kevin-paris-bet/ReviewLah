@@ -64,7 +64,9 @@ export default function Privacy() {
 
       <h2 id="google">4. Google user data (Google Business Profile connection)</h2>
       <p>
-        Connecting Google is optional and only happens when a business owner presses “Connect Google” in the dashboard and gives consent on Google’s own sign-in page.
+        Connecting Google is optional. It happens in one of two ways: the business owner presses “Connect Google” in the dashboard and gives consent on Google’s own sign-in page,
+        or the owner approves ReviewLah as a manager of the listing on Google, and we link that listing to the owner’s location with ReviewLah’s own Google account.
+        In both cases we only use the access for that owner’s locations, and the owner can withdraw it at any time on Google.
         We request a single permission (OAuth scope): <code>https://www.googleapis.com/auth/business.manage</code>. We never see or store your Google password.
       </p>
       <h3>What we access</h3>

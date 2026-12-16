@@ -5,7 +5,8 @@ import { knownProviders } from '../../../lib/payments';
 import { formatDateTime } from '../../../lib/time';
 import { Flash } from '../../ui/parts';
 import { Submit } from '../../ui/client';
-import { runMaintenance } from '../actions';
+import { runMaintenance, telegramUseChat, telegramTest } from '../actions';
+import { telegramToken, telegramChat, recentTelegramChats } from '../../../lib/telegram';
 
 export const metadata = { title: 'System' };
 
@@ -21,6 +22,7 @@ const GROUPS = [
     ['EMAIL_FROM', 'Sender shown on emails (optional, defaults to hello@reviewlah.my)'],
     ['SUPPORT_EMAIL', 'Where dashboard support messages are forwarded, shown on the help page'],
     ['SUPPORT_WHATSAPP', 'WhatsApp button on the help and plan pages (optional)'],
+    ['TELEGRAM_BOT_TOKEN', 'Telegram bot that sends you admin alerts (choose the chat below)'],
     ['LEGAL_ENTITY_NAME', 'Company name shown on /privacy, /terms and email footers'],
   ]],
   ['Payment', [
@@ -54,6 +56,8 @@ export default async function System({ searchParams }) {
   const events = admin
     ? (await admin.from('payment_events').select('id,provider,event_type,outcome,error,received_at').order('received_at', { ascending: false }).limit(15)).data || []
     : [];
+  const telegram = { chat: admin && telegramToken() ? await telegramChat(admin).catch(() => null) : null, found: null };
+  if (sp.telegram === 'find' && telegramToken()) telegram.found = await recentTelegramChats();
   const emails = (await supabase.from('email_log').select('id,kind,period,to_email,status,error,created_at').order('created_at', { ascending: false }).limit(15)).data || [];
 
   return (
@@ -65,6 +69,39 @@ export default async function System({ searchParams }) {
         </div>
       </div>
       <Flash sp={sp} />
+
+      <section className="card" aria-label="Telegram alerts">
+        <h2>Telegram alerts</h2>
+        {!telegramToken() && <p className="muted">Add <code>TELEGRAM_BOT_TOKEN</code> in Vercel (the token BotFather gave you), then redeploy. Alerts: paid orders, support messages, failed payments, cancelled renewals, Pro ended, 1–2 star reviews, payment problems, and a summary every morning at 9:00.</p>}
+        {telegramToken() && (telegram.chat ? (
+          <div className="row spread">
+            <p>Alerts go to <strong>{telegram.chat.name || telegram.chat.id}</strong>.</p>
+            <div className="row">
+              <form action={telegramTest}><Submit className="btn small" pending="Sending…">Send a test alert</Submit></form>
+              <a className="btn out small" href="/admin/system?telegram=find">Change chat</a>
+            </div>
+          </div>
+        ) : sp.telegram !== 'find' && (
+          <p>Send any message (for example “hello”) to your bot in Telegram, then <a className="btn small" href="/admin/system?telegram=find">Find my chat</a></p>
+        ))}
+        {telegramToken() && sp.telegram === 'find' && (
+          telegram.found?.ok === false ? <div className="warn">Telegram did not answer: {telegram.found.error}. Check the token in Vercel.</div>
+            : telegram.found?.chats?.length ? (
+              <ul className="checks">
+                {telegram.found.chats.map((c) => (
+                  <li key={c.id} className="row spread">
+                    <span>{c.name || c.id}</span>
+                    <form action={telegramUseChat}>
+                      <input type="hidden" name="chat_id" value={String(c.id)} />
+                      <input type="hidden" name="chat_name" value={c.name || ''} />
+                      <Submit className="btn small" pending="Saving…">Send alerts here</Submit>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="muted">No message found yet. Send “hello” to your bot in Telegram, then <a href="/admin/system?telegram=find">look again</a>.</p>
+        )}
+      </section>
 
       {GROUPS.map(([title, rows]) => (
         <section className="card" key={title} aria-label={title}>

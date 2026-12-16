@@ -152,8 +152,10 @@ export default async function checks({ page, get, check, supabase, owner, other,
   const tagged = stripeCalls.find((c) => c.method === 'POST' && c.path === '/v1/subscriptions/sub_smoke_order');
   check('the subscription is tagged with the new location at Stripe', tagged?.params.get('metadata[business_id]') === paidOrder?.business_id, tagged ? [...tagged.params].join(' ') : 'no call');
   await page('admin orders: the paid order with what to program and where to ship', '/admin/orders', admin,
-    ['Orders', 'Nasi Lemak Wanjo', '2 plates', 'Pro monthly', 'RM158', '12 Jalan Raja Muda', '50300 Kuala Lumpur', 'Not given: plates open a Google Maps search', `go.reviewlah.my/${paidOrder?.plate_codes?.[0]}?nfc`,
-      'Mark as shipped and email the customer', 'J&amp;T Express', 'Tracking number or link']);
+    ['Orders', 'Nasi Lemak Wanjo', '2 plates', 'Pro monthly', 'RM158', '12 Jalan Raja Muda', '50300 Kuala Lumpur', 'Not confirmed: the plates open a Google Maps search', `go.reviewlah.my/${paidOrder?.plate_codes?.[0]}?nfc`,
+      'Mark as shipped and email the customer', 'J&amp;T Express', 'Tracking number or link', 'LISTING TO CONFIRM', 'Confirm listing and email the customer', 'WhatsApp the customer', 'wa.me/60122223333']);
+  await page('admin Google listings page (Google off)', '/admin/google', admin, ['Google listings', 'The Google connection is not set up']);
+  await page('admin system page with Telegram alerts', '/admin/system', admin, ['Telegram alerts', 'TELEGRAM_BOT_TOKEN']);
   // The new customer's overview follows the order until the first scan.
   const wanjo = (await supabase.db.query("insert into auth.users (email) values ('wanjo@example.my') returning id, email")).rows[0];
   await page('new customer overview: the order card while the plate is prepared', '/dashboard', wanjo,
@@ -231,12 +233,13 @@ export default async function checks({ page, get, check, supabase, owner, other,
 }
 
 // Run against the same app restarted with GBP_ENABLED=true.
-export async function google({ page, get, check, supabase, owner, other, bangsar, ttdi, BASE }) {
+export async function google({ page, get, check, supabase, owner, other, admin, bangsar, ttdi, BASE }) {
   await page('overview shows the Reviews tab', '/dashboard', owner, ['/dashboard/reviews']);
   await page('Google connection page: connected, linked listing, delete button', '/dashboard/google', owner,
     ['Google is connected', 'Aisha Rahman', 'Kopi Corner Bangsar', 'Jalan Telawi 3', 'Refresh now', 'Disconnect Google and delete data', 'Reviews and reply drafts are part of Pro'], ['v1.demo']);
   await page('Google connection page: not connected yet', '/dashboard/google', other,
-    ['Connect your Google Business Profile', 'never sees your Google password', 'Connect Google', 'Nothing is ever posted automatically']);
+    ['We connect your Google reviews for you', 'click <strong>Approve</strong>', 'Prefer to connect your own Google account?', 'Connect your Google Business Profile', 'never sees your Google password', 'Connect Google', 'Nothing is ever posted automatically']);
+  await page('admin Google listings page (Google on)', '/admin/google', admin, ['Google listings', 'Pro locations', 'How to get access to a customer', 'Kopi Corner Bangsar', 'connected by the customer']);
   await page('overview with Google: results since the plate, to do, waiting count', '/dashboard', owner,
     ['Since your plate', 'New Google reviews per month', 'Google rating', 'Reply to ', 'waiting for a reply', 'nav-badge', 'New Google reviews']);
   await page('analytics with Google: reviews figures and the weekly view', `/dashboard/analytics?location=${bangsar.business_id}`, owner,

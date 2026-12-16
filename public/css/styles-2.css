@@ -54,3 +54,11 @@ body:has(dialog[open]) .mobile-purchase-bar{visibility:hidden}
 @media (max-width:420px){.field-row{grid-template-columns:1fr;gap:0}}
 #delivery-other{margin-top:15px}
 .qty button:disabled{opacity:.4;cursor:not-allowed}
+
+/* WhatsApp button, bottom right on every page (above the purchase bar on phones). */
+.wa-float{position:fixed;right:18px;bottom:18px;z-index:45;display:inline-flex;align-items:center;gap:8px;background:#1f9d55;color:#fff;border-radius:999px;padding:11px 16px 11px 12px;font-weight:700;font-size:15px;text-decoration:none;box-shadow:0 8px 24px rgba(11,33,67,.22)}
+.wa-float:hover{background:#17803f;color:#fff}
+.wa-float:focus-visible{outline:3px solid #0b2143;outline-offset:3px}
+@media (max-width:700px){.wa-float{right:14px;bottom:14px;padding:12px}.wa-float span{display:none}.wa-float.wa-raise{bottom:96px}}
+body:has(dialog[open]) .wa-float{visibility:hidden}
+@media print{.wa-float{display:none}}

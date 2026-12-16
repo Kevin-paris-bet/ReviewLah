@@ -2,6 +2,8 @@ import { requireAdmin } from '../../../lib/admin';
 import { formatDateTime } from '../../../lib/time';
 import { Flash } from '../../ui/parts';
 import { closeSupportRequest } from '../actions';
+import { waLink } from '../../../lib/whatsapp';
+import { Icon } from '../../ui/icons';
 
 export const metadata = { title: 'Support' };
 
@@ -13,6 +15,11 @@ export default async function Support({ searchParams }) {
     .select('id,email,company_id,topic,message,status,created_at')
     .eq('status', showClosed ? 'closed' : 'open').order('created_at', { ascending: false }).limit(100);
   if (error) throw new Error(`support_requests: ${error.message}`);
+  const companyIds = [...new Set((data || []).map((r) => r.company_id).filter(Boolean))];
+  const { data: companies } = companyIds.length
+    ? await supabase.from('companies').select('id,contact_name,phone,whatsapp').in('id', companyIds)
+    : { data: [] };
+  const companyOf = Object.fromEntries((companies || []).map((c) => [c.id, c]));
   const rows = data || [];
 
   return (
@@ -35,6 +42,11 @@ export default async function Support({ searchParams }) {
                 </div>
               </div>
               <div className="row">
+                {(() => {
+                  const c = companyOf[r.company_id];
+                  const wa = c && waLink(c.whatsapp || c.phone, `Hi ${String(c.contact_name || '').split(' ')[0] || 'there'}, this is Kevin from ReviewLah, about your message "${r.topic}": `);
+                  return wa ? <a className="btn small wa-btn" href={wa} target="_blank" rel="noopener noreferrer"><Icon name="whatsapp" /> Reply on WhatsApp</a> : null;
+                })()}
                 {r.email && <a className="btn out small" href={`mailto:${r.email}?subject=${encodeURIComponent(`Re: ${r.topic} (ReviewLah)`)}`}>Reply by email</a>}
                 <form action={closeSupportRequest}>
                   <input type="hidden" name="id" value={r.id} />

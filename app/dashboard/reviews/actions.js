@@ -10,7 +10,7 @@ import { isUuid } from '../../../lib/validation';
 import { customerSession as session, go, text } from '../../../lib/action-helpers';
 import { draftReply, OFFERED_LANGUAGES } from '../../../lib/ai/drafts';
 import { updateReply, deleteReply as deleteGoogleReply } from '../../../lib/google/api';
-import { accessTokenFor, loadConnection } from '../../../lib/google/sync';
+import { accessTokenFor, loadConnectionForBusiness } from '../../../lib/google/sync';
 
 function backPath(formData, reviewId) {
   const raw = String(formData.get('back') || '');
@@ -70,7 +70,7 @@ export async function discardDraft(formData) {
 async function googleToken(business, back) {
   const admin = adminClient();
   if (!admin) done(back, 'error', 'config');
-  const connection = await loadConnection(admin, business.company_id);
+  const connection = await loadConnectionForBusiness(admin, business.id, business.company_id);
   const token = connection && connection.status === 'active' ? await accessTokenFor(admin, connection) : null;
   if (!token) done(back, 'error', 'google_failed');
   return { admin, token };

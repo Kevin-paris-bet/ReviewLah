@@ -11,8 +11,12 @@ import { adminClient } from '../../lib/supabase/admin';
 import { providerByName } from '../../lib/payments';
 import { sendMonthlySummaries } from '../../lib/email/summaries';
 import { sendEmail } from '../../lib/email/send';
-import { shippedEmail, trackingText } from '../../lib/orders';
+import { shippedEmail, trackingText, listingConfirmedEmail } from '../../lib/orders';
 import { previousMonthKey } from '../../lib/time';
+import { agencyConnections } from '../../lib/google/agency';
+import { accessTokenFor, syncCompany } from '../../lib/google/sync';
+import { listLocations } from '../../lib/google/api';
+import { notifyAdmin, saveTelegramChat, sendTelegram } from '../../lib/telegram';
 
 const customerPath = (id) => `/admin/customers/${id}`;
 const VIEW_COOKIE = 'rl_view_as';
@@ -39,6 +43,74 @@ export async function deleteCustomer(formData) {
   if (error) go(customerPath(id), 'error', isMissingFunction(error) ? 'needs_migration' : errorCode(error));
   revalidatePath('/admin', 'layout');
   go('/admin/customers', 'ok', 'customer_deleted');
+}
+
+// Links a customer's Pro location to a listing managed by ReviewLah's Google account. The listing
+// is looked up again at Google: an id sent by the browser is never trusted.
+export async function adminLinkListing(formData) {
+  const { supabase } = await session();
+  const back = '/admin/google';
+  const { data: isAdminUser } = await supabase.rpc('is_admin');
+  if (isAdminUser !== true) go('/dashboard', 'error', 'not_allowed');
+  const admin = adminClient();
+  if (!admin) go(back, 'error', 'config');
+  const businessId = text(formData, 'business_id', 40);
+  const [connectionId, accountName, locationName] = text(formData, 'listing', 300).split('|');
+  if (!isUuid(businessId) || !isUuid(connectionId || '')) go(back, 'error', 'not_found');
+  const connections = await agencyConnections(admin);
+  const connection = connections.find((c) => c.id === connectionId && c.status === 'active');
+  if (!connection) go(back, 'error', 'not_allowed');
+  const token = await accessTokenFor(admin, connection);
+  if (!token) go(back, 'error', 'google_failed');
+  let listing;
+  try {
+    listing = (await listLocations(token, accountName || '')).find((l) => l.locationName === locationName);
+  } catch {
+    go(back, 'error', 'google_failed');
+  }
+  if (!listing) go(back, 'error', 'not_found');
+  const { error } = await admin.rpc('google_link_location_agency', {
+    p_business_id: businessId, p_connection_id: connection.id, p_account_name: listing.accountName, p_location_name: listing.locationName,
+    p_title: listing.title, p_address: listing.address, p_place_id: listing.placeId,
+  });
+  if (error) go(back, 'error', isMissingFunction(error) ? 'needs_migration' : errorCode(error));
+  const { data: business } = await admin.from('businesses').select('company_id').eq('id', businessId).maybeSingle();
+  if (business) await syncCompany(admin, business.company_id, { businessId, full: true, alert: false, deadline: Date.now() + 20000 }).catch(() => {});
+  revalidatePath('/admin', 'layout');
+  revalidatePath('/dashboard', 'layout');
+  go(back, 'ok', 'linked');
+}
+
+export async function adminUnlinkListing(formData) {
+  const { supabase } = await session();
+  const businessId = text(formData, 'business_id', 40);
+  if (!isUuid(businessId)) redirect('/admin/google');
+  const { error } = await supabase.rpc('google_unlink_location', { p_business_id: businessId });
+  if (error) go('/admin/google', 'error', errorCode(error));
+  revalidatePath('/admin', 'layout');
+  revalidatePath('/dashboard', 'layout');
+  go('/admin/google', 'ok', 'unlinked');
+}
+
+export async function telegramUseChat(formData) {
+  const { supabase } = await session();
+  const { data: isAdminUser } = await supabase.rpc('is_admin');
+  if (isAdminUser !== true) go('/dashboard', 'error', 'not_allowed');
+  const admin = adminClient();
+  const id = Number(text(formData, 'chat_id', 30));
+  if (!admin || !Number.isSafeInteger(id)) go('/admin/system', 'error', 'invalid');
+  const { error } = await saveTelegramChat(admin, { id, name: text(formData, 'chat_name', 120) });
+  if (error) go('/admin/system', 'error', isMissingFunction(error) || /app_settings/.test(error.message) ? 'needs_migration' : 'invalid');
+  const sent = await sendTelegram(id, '✅ ReviewLah alerts are on. You will receive orders, support messages and billing alerts here.');
+  go('/admin/system', sent.ok ? 'ok' : 'error', sent.ok ? 'telegram_on' : 'telegram_failed');
+}
+
+export async function telegramTest() {
+  const { supabase } = await session();
+  const { data: isAdminUser } = await supabase.rpc('is_admin');
+  if (isAdminUser !== true) go('/dashboard', 'error', 'not_allowed');
+  const sent = await notifyAdmin('🔔 Test alert from ReviewLah admin.');
+  go('/admin/system', sent.ok ? 'ok' : 'error', sent.ok ? 'telegram_test' : 'telegram_failed');
 }
 
 export async function exitCustomerView() {
@@ -257,6 +329,35 @@ export async function runMaintenance() {
 }
 
 // Marks a paid order shipped (with an optional tracking number), or moves it back to "to ship".
+// The admin found the customer's Google listing: every plate of the location now opens it, and
+// the customer gets an email to check that it is the right business.
+export async function confirmListing(formData) {
+  const { supabase } = await session();
+  const id = text(formData, 'order_id', 40);
+  if (!isUuid(id)) redirect('/admin/orders');
+  const { data: order } = await supabase.from('orders').select('id,status,email,contact_name,business_name,business_id,company_id,quantity,plan').eq('id', id).maybeSingle();
+  const back = order?.status === 'shipped' ? '/admin/orders?show=shipped' : '/admin/orders';
+  if (!order?.business_id) go(back, 'error', 'not_found');
+  const check = validateReviewUrl(text(formData, 'review_url', 600));
+  if (!check.ok) go(back, 'error', 'invalid_review_url');
+  const { error } = await supabase.rpc('update_business_review_url', { p_business_id: order.business_id, p_url: check.url });
+  if (error) go(back, 'error', errorCode(error));
+  await refreshPlates(supabase, order.business_id);
+  const admin = adminClient();
+  if (admin) await admin.from('orders').update({ review_link: check.url, review_url: check.url }).eq('id', id);
+  if (order.email) {
+    const sent = await sendEmail({ ...listingConfirmedEmail({ ...order, review_url: check.url }), idempotencyKey: `listing-confirmed-${id}-${check.url.length}` });
+    if (admin && !sent.skipped) {
+      await admin.from('email_log').insert({
+        company_id: order.company_id, kind: 'listing_confirmed', period: id, to_email: order.email,
+        status: sent.ok ? 'sent' : 'failed', provider_id: sent.ok ? sent.id : null, error: sent.ok ? null : String(sent.error || '').slice(0, 300),
+      }).then(() => null, () => null);
+    }
+  }
+  revalidatePath('/admin', 'layout');
+  go(back, 'ok', 'listing_confirmed');
+}
+
 export async function setOrderShipped(formData) {
   const { supabase } = await session();
   const id = text(formData, 'order_id', 40);

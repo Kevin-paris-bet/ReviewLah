@@ -166,3 +166,67 @@ describe('Google Business Profile data', () => {
     expect((await db.query('select public.business_is_pro($1) as pro', [pro.business_id])).rows[0].pro).toBe(true);
   });
 });
+
+describe('Google listings managed by ReviewLah', () => {
+  let db; let admin; let owner; let customer; let agency; let shop;
+
+  beforeAll(async () => {
+    db = await createDb();
+    admin = await createUser(db, 'contact.reviewlah@gmail.com');
+    await makeAdmin(db, admin);
+    owner = await createUser(db, 'owner@roti.my');
+    const bundle = (email, name) => asUser(db, admin, (tx) => rpc(tx, 'admin_create_bundle', {
+      p_company_name: name, p_owner_email: email, p_contact_name: null, p_phone: null, p_business_name: name,
+      p_address: null, p_review_url: 'https://g.page/r/x/review', p_plate_count: 1, p_plate_label: null, p_pro: true, p_pro_until: null, p_company_id: null,
+    }));
+    agency = await bundle('contact.reviewlah@gmail.com', 'ReviewLah demo');
+    shop = await bundle('owner@roti.my', 'Roti Corner');
+    await asUser(db, admin, (tx) => rpc(tx, 'claim_account'));
+    await asUser(db, owner, (tx) => rpc(tx, 'claim_account'));
+    customer = await createUser(db, 'other@shop.my');
+    await asService(db, (tx) => rpc(tx, 'google_save_connection', {
+      p_company_id: agency.company_id, p_user_id: admin.id, p_account_label: 'contact.reviewlah@gmail.com', p_refresh_token_enc: 'v1.a.b.c', p_scope: 's',
+    }));
+  });
+
+  const connectionOf = async (companyId) => (await db.query('select id from public.google_connections where company_id = $1', [companyId])).rows[0].id;
+
+  it('links a customer location through ReviewLah’s connection; alerts still go to the customer', async () => {
+    const connection = await connectionOf(agency.company_id);
+    expect(await asService(db, (tx) => rpc(tx, 'google_is_agency_connection', { p_connection_id: connection }))).toBe(true);
+    await asService(db, (tx) => rpc(tx, 'google_link_location_agency', {
+      p_business_id: shop.business_id, p_connection_id: connection, p_account_name: 'accounts/7', p_location_name: 'locations/8', p_title: 'Roti Corner KL', p_address: 'Jalan Alor', p_place_id: 'P',
+    }));
+    const status = await asUser(db, owner, (tx) => rpc(tx, 'google_status'));
+    expect(status.connections).toEqual([]);
+    expect(status.locations).toEqual([expect.objectContaining({ business_id: shop.business_id, title: 'Roti Corner KL', managed: true })]);
+    expect((await asUser(db, customer, (tx) => rpc(tx, 'google_status'))).locations).toEqual([]);
+
+    const forShop = await asService(db, (tx) => rpc(tx, 'google_sync_targets', { p_company_id: shop.company_id }));
+    expect(forShop).toHaveLength(1);
+    expect(forShop[0].locations).toEqual([expect.objectContaining({ business_id: shop.business_id, owner_email: 'owner@roti.my', company_id: shop.company_id })]);
+    const forAgency = await asService(db, (tx) => rpc(tx, 'google_sync_targets', { p_company_id: agency.company_id }));
+    expect(forAgency[0].locations).toEqual([]);
+  });
+
+  it('refuses a connection that is not ReviewLah’s, and keeps the function server side', async () => {
+    await asService(db, (tx) => rpc(tx, 'google_save_connection', {
+      p_company_id: shop.company_id, p_user_id: owner.id, p_account_label: 'x', p_refresh_token_enc: 'v1.a.b.c', p_scope: 's',
+    }));
+    const theirs = await connectionOf(shop.company_id);
+    const err = await rejected(asService(db, (tx) => rpc(tx, 'google_link_location_agency', {
+      p_business_id: agency.business_id, p_connection_id: theirs, p_account_name: 'accounts/1', p_location_name: 'locations/1', p_title: 'x', p_address: 'x', p_place_id: 'x',
+    })));
+    expect(err.message).toMatch(/not_allowed/);
+    const denied = await rejected(asUser(db, admin, (tx) => rpc(tx, 'google_link_location_agency', {
+      p_business_id: shop.business_id, p_connection_id: theirs, p_account_name: 'accounts/1', p_location_name: 'locations/1', p_title: 'x', p_address: 'x', p_place_id: 'x',
+    })));
+    expect(denied.message).toMatch(/permission denied/);
+  });
+
+  it('keeps admin settings away from customers', async () => {
+    await db.query("insert into public.app_settings (key, value) values ('telegram_chat', '{\"id\": 1}')");
+    const err = await rejected(asUser(db, owner, (tx) => tx.query('select * from public.app_settings')));
+    expect(err.message).toMatch(/permission denied/);
+  });
+});

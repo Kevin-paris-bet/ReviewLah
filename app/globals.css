@@ -341,4 +341,7 @@ ol.osteps{list-style:none;margin:12px 0 0;padding:0}
 .ostep.done .dot{background:var(--ok);border-color:var(--ok);color:#fff}.ostep.done .dot svg{width:14px;height:14px}
 .ostep.current .dot{border-color:var(--blue);box-shadow:0 0 0 4px var(--pale)}
 .ostep .muted{font-size:14px;margin-top:1px;overflow-wrap:anywhere}
+details.faq h3{margin-top:12px}
+.wa-btn{background:#1f9d55;border-color:#1f9d55;color:#fff}
+.wa-btn:hover{background:#17803f;border-color:#17803f;color:#fff}
 @media print{.nav,.top{display:none}.main{padding:0}}

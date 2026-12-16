@@ -201,7 +201,7 @@ function ProLocation({ b, info, google, order }) {
         <a className="btn out small" href={`/dashboard/locations/${b.id}`}>Manage</a>
       </div>
 
-      {order && <OrderProgress order={order} business={b} googleEnabled={google} />}
+      {order && <OrderProgress order={order} business={b} googleEnabled={google} googleLinked={Boolean(reviews?.linked)} />}
       {google && <SincePlate business={b} google={reviews} />}
       <TodoCard business={b} google={reviews} top={info?.top} />
 
