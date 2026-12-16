@@ -17,6 +17,8 @@ import { agencyConnections } from '../../lib/google/agency';
 import { accessTokenFor, syncCompany } from '../../lib/google/sync';
 import { listLocations } from '../../lib/google/api';
 import { notifyAdmin, saveTelegramChat, sendTelegram } from '../../lib/telegram';
+import { customerEmailCatalog, catalogIndexEmail } from '../../lib/email/catalog';
+import { siteUrl, legalEntity } from '../../lib/env';
 
 const customerPath = (id) => `/admin/customers/${id}`;
 const VIEW_COOKIE = 'rl_view_as';
@@ -111,6 +113,28 @@ export async function telegramTest() {
   if (isAdminUser !== true) go('/dashboard', 'error', 'not_allowed');
   const sent = await notifyAdmin('🔔 Test alert from ReviewLah admin.');
   go('/admin/system', sent.ok ? 'ok' : 'error', sent.ok ? 'telegram_test' : 'telegram_failed');
+}
+
+// Sends the admin every email a customer can receive (example data), plus a real login email.
+export async function sendEmailCatalog() {
+  const { supabase, user } = await session();
+  const { data: isAdminUser } = await supabase.rpc('is_admin');
+  if (isAdminUser !== true) go('/dashboard', 'error', 'not_allowed');
+  const to = user.email;
+  const list = customerEmailCatalog({ siteUrl: siteUrl(), legalName: legalEntity().name });
+  const index = catalogIndexEmail(list);
+  let sent = 0;
+  const first = await sendEmail({ to, ...index });
+  if (first.skipped) go('/admin/system', 'error', 'config');
+  if (first.ok) sent += 1;
+  for (let i = 0; i < list.length; i += 1) {
+    await new Promise((r) => setTimeout(r, 700)); // Resend: at most 2 emails per second
+    const [label, message] = list[i];
+    const r = await sendEmail({ to, subject: `[Preview ${i + 1}/${list.length} · ${label}] ${message.subject}`, html: message.html, text: message.text });
+    if (r.ok) sent += 1;
+  }
+  await supabase.auth.signInWithOtp({ email: to, options: { emailRedirectTo: `${siteUrl()}/auth/callback`, shouldCreateUser: false } }).catch(() => null);
+  go('/admin/system', sent === list.length + 1 ? 'ok' : 'error', sent === list.length + 1 ? 'catalog_sent' : 'catalog_partial');
 }
 
 export async function exitCustomerView() {

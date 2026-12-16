@@ -5,7 +5,7 @@ import { knownProviders } from '../../../lib/payments';
 import { formatDateTime } from '../../../lib/time';
 import { Flash } from '../../ui/parts';
 import { Submit } from '../../ui/client';
-import { runMaintenance, telegramUseChat, telegramTest } from '../actions';
+import { runMaintenance, telegramUseChat, telegramTest, sendEmailCatalog } from '../actions';
 import { telegramToken, telegramChat, recentTelegramChats } from '../../../lib/telegram';
 
 export const metadata = { title: 'System' };
@@ -50,7 +50,7 @@ const GROUPS = [
 
 export default async function System({ searchParams }) {
   const sp = await searchParams;
-  const { supabase } = await requireAdmin();
+  const { supabase, user } = await requireAdmin();
   const status = configStatus();
   const admin = adminClient();
   const events = admin
@@ -69,6 +69,16 @@ export default async function System({ searchParams }) {
         </div>
       </div>
       <Flash sp={sp} />
+
+      <section className="card" aria-label="Customer emails">
+        <div className="row spread">
+          <div>
+            <h2>Customer emails</h2>
+            <p className="muted">Sends to {user.email} every email a customer can receive, with example data, plus a real login email.</p>
+          </div>
+          <form action={sendEmailCatalog}><Submit className="btn small" pending="Sending… (about 15 seconds)">Send me every customer email</Submit></form>
+        </div>
+      </section>
 
       <section className="card" aria-label="Telegram alerts">
         <h2>Telegram alerts</h2>

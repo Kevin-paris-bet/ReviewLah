@@ -83,3 +83,20 @@ describe('Telegram alerts', () => {
     expect(await recentTelegramChats({ fetchImpl })).toEqual({ ok: true, chats: [{ id: 42, name: 'Kevin (@kev)' }] });
   });
 });
+
+import { customerEmailCatalog, catalogIndexEmail } from '../lib/email/catalog.js';
+describe('customer email catalog', () => {
+  it('renders every customer email with a subject, html and text', () => {
+    const list = customerEmailCatalog({ siteUrl: 'https://www.reviewlah.my', legalName: 'X LLC' });
+    expect(list.length).toBe(13);
+    for (const [label, m] of list) {
+      expect(label).toBeTruthy();
+      expect(m.subject.length).toBeGreaterThan(5);
+      expect(m.html).toContain('<html');
+      expect(m.text.length).toBeGreaterThan(40);
+      expect(m.text).not.toContain('undefined');
+      expect(m.html).not.toContain('NaN');
+    }
+    expect(catalogIndexEmail(list).text).toContain('13. Pro ended');
+  });
+});
