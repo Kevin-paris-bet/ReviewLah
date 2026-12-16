@@ -116,7 +116,7 @@ Après la relecture « dans la peau du client » puis de l’admin, points valid
 - **Fiche Google à confirmer** : badge « LISTING TO CONFIRM » dans `/admin/orders`, champ pour coller le lien + « Confirm listing and email the customer » (toutes les plaques du lieu suivent, email « We found your Google listing »), avertissement avant « Mark as shipped ».
 - **Connexion Google gérée par ReviewLah** : le client approuve ReviewLah comme gestionnaire de sa fiche sur Google ; dans `/admin/google`, Kevin relie la fiche au lieu Pro avec le compte Google de ReviewLah (celui connecté depuis son propre dashboard). Les alertes d’avis partent au client, un client ne voit que ses lieux, les réponses passent par la connexion de la fiche. « Connect Google » reste possible pour le client. Textes mis à jour : carte commande, emails, page Google, conditions, confidentialité.
 - **Emails** : pas de résumé mensuel si le premier scan date de moins de 14 jours avant la fin du mois ; email « Your first week » 7 jours après le premier scan (scans, NFC / QR, heure de pointe, plaque la plus utilisée, avis Google de la semaine, un conseil).
-- Migration `0008_google_agency_settings.sql` (à lancer). Tests : 228 tests unitaires, smoke 112 vérifications + parcours Google.
+- Migration `0008_google_agency_settings.sql` (à lancer). Tests : 223 tests unitaires, smoke 112 vérifications + parcours Google.
 
 ## Phase 5 — ce qui est fait
 
