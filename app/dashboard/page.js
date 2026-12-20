@@ -174,7 +174,7 @@ export default async function Overview({ searchParams }) {
             {PRO_FEATURES.slice(0, 4).map((f) => <li key={f}>{f}</li>)}
           </ul>
           <p className="muted">
-            {PRO_PRICES.month.short} or {PRO_PRICES.year.short} per location. Your plate works the same with or without it.
+            {PRO_PRICES.month.short} or {PRO_PRICES.year.short} per plate. Your plate works the same with or without it.
           </p>
           <a className="btn out small" href="/dashboard/billing">See what Pro adds</a>
         </section>

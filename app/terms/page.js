@@ -1,5 +1,5 @@
 import { legalEntity, supportEmail } from '../../lib/env';
-import { PLATE_PRICE, PRO_PRICES } from '../../lib/plans';
+import { PLATE_PRICE, PRO_PLATE_PRICE, PRO_PRICES } from '../../lib/plans';
 import { LegalPage } from '../ui/legal';
 
 export const metadata = {
@@ -26,9 +26,9 @@ export default function Terms() {
 
       <h2>2. What you get</h2>
       <ul>
-        <li><strong>The plate (RM{PLATE_PRICE}, paid once):</strong> an NFC and QR plate configured for your business. When a customer taps or scans it, your Google review page opens.</li>
+        <li><strong>The plate (RM{PLATE_PRICE}, or RM{PRO_PLATE_PRICE} when ordered with Pro, paid once):</strong> an NFC and QR plate configured for your business. When a customer taps or scans it, your Google review page opens.</li>
         <li><strong>Basic dashboard (included):</strong> the total number of scans of each plate and the ability to change your Google review link yourself. The plate and the Basic dashboard work without any subscription.</li>
-        <li><strong>Pro (optional, {PRO_PRICES.month.label} or {PRO_PRICES.year.label}, per location):</strong> detailed scan statistics, comparison between locations and plates, a links page, CSV export, a monthly summary and, when available, the Google review tools.</li>
+        <li><strong>Pro (optional, {PRO_PRICES.month.label} or {PRO_PRICES.year.label}, per plate):</strong> detailed scan statistics, comparison between locations and plates, a links page, CSV export, a monthly summary and, when available, the Google review tools.</li>
       </ul>
       <p>Delivery, returns and the plate warranty are described on the Shipping and returns page of the website and in your order confirmation.</p>
 
@@ -49,8 +49,8 @@ export default function Terms() {
 
       <h2>5. Pro subscription</h2>
       <ul>
-        <li>Pro is billed per location, monthly or yearly, in advance, through our payment provider. Prices are in Malaysian ringgit.</li>
-        <li>When you order a plate with Pro, Pro is on straight away and free until the first scan of your plate, and at the latest 14 days after your order. Your first Pro period is charged then.</li>
+        <li>Pro is billed per plate, monthly or yearly, in advance, through our payment provider. There is no minimum period. Prices are in Malaysian ringgit.</li>
+        <li>When you order a plate with Pro, Pro is on straight away and free until the first scan after delivery (of any plate of the order), and at the latest 14 days after your order. Your first Pro period is charged then.</li>
         <li>It renews automatically at the end of each period until you cancel the renewal, which you can do at any time in your dashboard (Plan and payments).</li>
         <li><strong>If you cancel:</strong> Pro stays on until the end of the period already paid, then stops. Your plate and your Basic dashboard keep working, and your scan history is kept.</li>
         <li>Payments already made are not refunded for the remaining time, unless the law requires it or we made a mistake.</li>

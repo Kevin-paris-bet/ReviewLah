@@ -27,8 +27,8 @@ Déjà en place par défaut (clés publiques, rien à faire) : `NEXT_PUBLIC_SUPA
 | `PAYMENT_PROVIDER` | `stripe` (tant qu'elle est vide, le Pro est manuel et la page Plan propose de nous écrire) |
 | `STRIPE_SECRET_KEY` | Stripe > Developers > API keys. `sk_test_...` pour tester, `sk_live_...` en production |
 | `STRIPE_WEBHOOK_SECRET` | Stripe > Developers > Webhooks, après avoir ajouté l'adresse `https://www.reviewlah.my/api/webhooks/stripe` (événements ci-dessous). Commence par `whsec_` |
-| `STRIPE_PRICE_MONTHLY` | Identifiant du prix RM29 / mois (`price_...`) |
-| `STRIPE_PRICE_YEARLY` | Identifiant du prix RM290 / an (`price_...`) |
+| `STRIPE_PRICE_MONTHLY` | Identifiant du prix Pro mensuel (`price_...`). Le montant facturé est celui de `lib/plans.js` : si ce prix Stripe a un autre montant, le bon montant est envoyé directement |
+| `STRIPE_PRICE_YEARLY` | Identifiant du prix Pro annuel (`price_...`). Même règle |
 | `STRIPE_API_VERSION` | Facultative. Le code lit l'ancien et le nouveau format des objets Stripe |
 
 Événements du webhook : `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`, `invoice.finalized`.

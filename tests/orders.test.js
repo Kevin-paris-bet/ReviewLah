@@ -42,8 +42,9 @@ describe('order form validation', () => {
 
   it('computes the same totals as the site: only the plates are paid today', () => {
     expect(orderTotal('basic', 2)).toEqual({ plates: 198, pro: 0, today: 198 });
-    expect(orderTotal('month', 2)).toEqual({ plates: 158, pro: 29, today: 158 });
-    expect(orderTotal('year', 1)).toEqual({ plates: 79, pro: 290, today: 79 });
+    expect(orderTotal('month', 2)).toEqual({ plates: 38, pro: 78, today: 38 });
+    expect(orderTotal('year', 1)).toEqual({ plates: 19, pro: 390, today: 19 });
+    expect(orderTotal('month', 3)).toEqual({ plates: 57, pro: 117, today: 57 });
   });
 
   const parts = { line1: '1 Jalan Telawi', line2: '', postal_code: '59100', city: 'Kuala Lumpur', state: 'W.P. Kuala Lumpur' };
@@ -82,6 +83,8 @@ describe('order form validation', () => {
 
 describe('order checkout at Stripe', () => {
   const capture = (calls, response) => async (url, init) => {
+    // The saved Pro prices, read before the checkout is created.
+    if (url.includes('/v1/prices/')) return { ok: true, status: 200, json: async () => (url.endsWith('price_year') ? { active: true, unit_amount: 39000, currency: 'myr', recurring: { interval: 'year' } } : { active: true, unit_amount: 3900, currency: 'myr', recurring: { interval: 'month' } }) };
     calls.push({ url, body: new URLSearchParams(init.body) });
     return { ok: true, status: 200, json: async () => response };
   };
@@ -93,11 +96,14 @@ describe('order checkout at Stripe', () => {
     expect(out).toEqual({ checkoutId: 'cs_1', url: 'https://checkout.stripe.com/c/pay/cs_1' });
     const b = Object.fromEntries(calls[0].body);
     expect(b).toMatchObject({
-      mode: 'subscription', 'line_items[0][price]': 'price_year', 'line_items[0][quantity]': '1',
-      'line_items[1][price_data][unit_amount]': '7900', 'line_items[1][price_data][currency]': 'myr', 'line_items[1][quantity]': '3',
+      mode: 'subscription', 'line_items[0][price]': 'price_year', 'line_items[0][quantity]': '3',
+      'line_items[1][price_data][unit_amount]': '1900', 'line_items[1][price_data][currency]': 'myr', 'line_items[1][quantity]': '3',
       'metadata[order_id]': 'ord-1', 'subscription_data[metadata][order_id]': 'ord-1', client_reference_id: 'ord-1',
-      'subscription_data[trial_period_days]': '14', customer_email: 'a@k.my',
+      'subscription_data[trial_period_days]': '14', customer_email: 'a@k.my', 'metadata[promo_code]': 'WELCOMELAH',
     });
+    // The site's code is already applied: shown next to the pay button, no empty code field.
+    expect(b['custom_text[submit][message]']).toContain('Promo code WELCOMELAH applied: free shipping');
+    expect(b.allow_promotion_codes).toBeUndefined();
     // The address and phone come from the site's form.
     expect(b['shipping_address_collection[allowed_countries][0]']).toBeUndefined();
     expect(b['phone_number_collection[enabled]']).toBeUndefined();
@@ -165,7 +171,8 @@ describe('order emails', () => {
   it('confirms the order to the customer and gives the team what it needs to ship', () => {
     const { customer, admin } = orderEmails(order, { plate_codes: ['ABCDE', 'FGHJK'], existing_customer: false });
     expect(customer.to).toBe('a@k.my');
-    expect(customer.text).toContain('2 review plates, Pro, RM29 / month');
+    expect(customer.text).toContain('2 review plates, Pro × 2, RM78 / month (RM39 per plate)');
+    expect(customer.text).toContain('Your promo code WELCOMELAH was applied automatically: free shipping in Malaysia and a 30-day money-back guarantee.');
     expect(customer.text).toContain('find and confirm your Google listing');
     expect(admin.to).toBe('team@reviewlah.my');
     expect(admin.subject).toBe('New order: Kopi Corner — 2 plates, Pro monthly (RM187)');

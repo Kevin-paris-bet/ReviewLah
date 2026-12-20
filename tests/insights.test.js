@@ -202,6 +202,8 @@ describe('admin money summary', () => {
       ],
       orders: [{ status: 'paid' }, { status: 'paid' }, { status: 'shipped' }],
     }, start);
-    expect(out).toEqual({ receivedCents: 15800, recurringCents: 8217, paying: 3, trialing: 1, renewalCancelled: 1, toShip: 2 });
+    expect(out).toEqual({ receivedCents: 15800, recurringCents: 11050, paying: 3, trialing: 1, renewalCancelled: 1, toShip: 2 });
+    const perPlate = summarizeMoney({ subscriptions: [{ business_id: 'b1', status: 'active', billing_interval: 'month', provider: 'stripe' }], plateCounts: { b1: 3 } }, start);
+    expect(perPlate.recurringCents).toBe(11700);
   });
 });

@@ -64,7 +64,7 @@ export function ProLock({ title, text, businessId }) {
       <h2 style={{ marginTop: 10 }}>{title}</h2>
       <p className="muted" style={{ fontSize: 15 }}>{text}</p>
       <p className="muted">
-        {PRO_PRICES.month.short} or {PRO_PRICES.year.short} per location. Cancel renewal anytime: your plate and your Basic dashboard keep working.
+        {PRO_PRICES.month.short} or {PRO_PRICES.year.short} per plate. Cancel renewal anytime: your plate and your Basic dashboard keep working.
       </p>
       <a className="btn" href={`/dashboard/billing${businessId ? `?location=${businessId}` : ''}`}>See Pro <Icon name="arrow" /></a>
     </div>

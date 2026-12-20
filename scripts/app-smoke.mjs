@@ -79,6 +79,11 @@ function startFakeStripe() {
         const id = `cs_smoke_${stripeCalls.length}`;
         return send(200, { id, url: `https://checkout.stripe.com/c/pay/${id}`, customer: null });
       }
+      // The saved Pro prices still carry an older amount: the checkout must charge the amount of the site.
+      if (req.url.startsWith('/v1/prices/')) {
+        const year = req.url.includes('year');
+        return send(200, { id: req.url.split('/').pop(), active: true, unit_amount: year ? 29000 : 2900, currency: 'myr', recurring: { interval: year ? 'year' : 'month' }, product: 'prod_smoke' });
+      }
       if (req.url.startsWith('/v1/subscriptions/sub_smoke_order')) {
         if (params.get('trial_end') === 'now') smokeSubStatus = 'active';
         return send(200, { id: 'sub_smoke_order', object: 'subscription', status: smokeSubStatus, customer: 'cus_smoke_order', cancel_at_period_end: false,

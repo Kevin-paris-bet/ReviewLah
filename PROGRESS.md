@@ -2,7 +2,7 @@
 
 Mis à jour à chaque étape. Pour reprendre dans une nouvelle conversation : « reprends depuis PROGRESS.md ».
 
-Dernière mise à jour : 16 déc. 2026 — WhatsApp, alertes Telegram, fiche Google confirmée par l’admin, connexion Google gérée par ReviewLah, email « first week ». Voir « Suite des retours (16 déc. 2026) ».
+Dernière mise à jour : 20 déc. 2026 — nouvelle offre RM39 / RM19 et code promo automatique (voir « Nouvelle offre et code promo »). 16 déc. 2026 — WhatsApp, alertes Telegram, fiche Google confirmée par l’admin, connexion Google gérée par ReviewLah, email « first week ». Voir « Suite des retours (16 déc. 2026) ».
 
 ## Où on en est
 
@@ -117,6 +117,16 @@ Après la relecture « dans la peau du client » puis de l’admin, points valid
 - **Connexion Google gérée par ReviewLah** : le client approuve ReviewLah comme gestionnaire de sa fiche sur Google ; dans `/admin/google`, Kevin relie la fiche au lieu Pro avec le compte Google de ReviewLah (celui connecté depuis son propre dashboard). Les alertes d’avis partent au client, un client ne voit que ses lieux, les réponses passent par la connexion de la fiche. « Connect Google » reste possible pour le client. Textes mis à jour : carte commande, emails, page Google, conditions, confidentialité.
 - **Emails** : pas de résumé mensuel si le premier scan date de moins de 14 jours avant la fin du mois ; email « Your first week » 7 jours après le premier scan (scans, NFC / QR, heure de pointe, plaque la plus utilisée, avis Google de la semaine, un conseil).
 - Migration `0008_google_agency_settings.sql` (à lancer). Tests : 223 tests unitaires, smoke 112 vérifications + parcours Google.
+
+### Nouvelle offre et code promo (20 déc. 2026)
+
+- **Prix** : plaque RM99 seule, RM19 avec le Pro. Pro à RM39/mois ou RM390/an, sans minimum, **un Pro par plaque** (3 plaques = 3 × RM19 puis 3 × RM39/mois). Décidé par Kevin. Les montants sont dans `lib/plans.js` et `public/js/content.js`.
+- **Stripe** : le montant facturé vient de `lib/plans.js`. Le prix Stripe des variables est utilisé s'il a ce montant, sinon le même montant est envoyé directement sous le même produit (`proLine` dans `lib/payments/stripe.js`). Rien à changer dans Vercel. La quantité de l'abonnement = nombre de plaques (commande et passage en Pro depuis le dashboard).
+- **Code promo automatique `WELCOMELAH`** : appliqué à toutes les commandes du site, rien à saisir. Il donne la livraison offerte et la garantie 30 jours. Visible en bandeau, sur la page plaque, dans le panier, au paiement, sur la page Stripe, dans l'email de confirmation et dans la page livraison et remboursements. Enregistré dans les métadonnées Stripe (`promo_code`). Le champ de code promo de la page Stripe est retiré pour les commandes du site.
+- **Textes** : le Pro est présenté par ce qui se vend (alerte à chaque avis, réponses IA à valider, résumé mensuel, connexion Google faite pour le client avec un email à approuver).
+- **Admin** : revenu Pro mensuel calculé par plaque.
+- **À savoir** : une plaque ajoutée plus tard par l'admin n'augmente pas toute seule l'abonnement Stripe. Un abonnement pris avant le 20 déc. garde son ancien prix chez Stripe.
+- Tests : 225 tests unitaires, smoke de l'app et smoke `/go` complets.
 
 ## Phase 5 — ce qui est fait
 

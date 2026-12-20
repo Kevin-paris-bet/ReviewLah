@@ -17,7 +17,11 @@ const PAYMENT_STATUS = {
   refunded: ['Refunded', 'plain'],
 };
 
+// Pro is billed per plate: a location with 3 plates pays 3 Pro plans.
+const plateCount = (b) => Math.max(1, b?.plates?.length || 0);
+
 function Upgrade({ business, canPay, whatsapp }) {
+  const count = plateCount(business);
   if (!canPay) {
     return (
       <div className="note">
@@ -36,9 +40,9 @@ function Upgrade({ business, canPay, whatsapp }) {
           <input type="hidden" name="business_id" value={business.id} />
           <input type="hidden" name="interval" value={interval} />
           <strong>{interval === 'year' ? 'Pro yearly' : 'Pro monthly'}</strong>
-          <div className="price">RM{PRO_PRICES[interval].amount} <small>/ {interval}</small></div>
+          <div className="price">RM{PRO_PRICES[interval].amount * count} <small>/ {interval}</small></div>
           <p className="muted">
-            {interval === 'year' ? `Two months free: you save RM${YEARLY_SAVING} compared with monthly.` : 'Billed every month.'} For this location only.
+            {interval === 'year' ? `Two months free: you save RM${YEARLY_SAVING * count} compared with monthly.` : 'Billed every month, no minimum period.'} {count > 1 ? `For the ${count} plates of this location (RM${PRO_PRICES[interval].amount} each).` : 'For the plate of this location.'}
           </p>
           <Submit className="btn full" pending="Opening secure payment…">{interval === 'year' ? 'Get Pro yearly' : 'Get Pro monthly'}</Submit>
         </form>
@@ -52,7 +56,9 @@ function Location({ b, canPay, whatsapp, unpaidInvoice }) {
   const live = sub && ['trialing', 'active', 'past_due'].includes(sub.status) && b.is_pro;
   const manual = live && sub.provider === 'manual';
   const end = sub?.current_period_end ? formatDate(sub.current_period_end) : null;
-  const price = sub?.billing_interval ? PRO_PRICES[sub.billing_interval]?.label : null;
+  const count = plateCount(b);
+  const unit = sub?.billing_interval ? PRO_PRICES[sub.billing_interval] : null;
+  const price = unit ? (count > 1 ? `RM${unit.amount * count} / ${unit.period} for ${count} plates` : unit.label) : null;
 
   return (
     <section className="card" aria-label={`Plan of ${b.name}`}>
@@ -150,7 +156,7 @@ export default async function Billing({ searchParams }) {
       <div className="page-head">
         <div>
           <h1>Plan and payments</h1>
-          <p className="muted">Pro is optional and billed per location. Your plate works the same with or without it.</p>
+          <p className="muted">Pro is optional and billed per plate. Your plate works the same with or without it.</p>
         </div>
       </div>
       <Flash sp={sp} />
@@ -169,7 +175,7 @@ export default async function Billing({ searchParams }) {
               <ul className="checks">{BASIC_FEATURES.map((f) => <li key={f}>{f}</li>)}</ul>
             </div>
             <div>
-              <h3>Pro, {PRO_PRICES.month.short} or {PRO_PRICES.year.short} per location</h3>
+              <h3>Pro, {PRO_PRICES.month.short} or {PRO_PRICES.year.short} per plate</h3>
               <ul className="checks">{PRO_FEATURES.map((f) => <li key={f}>{f}</li>)}</ul>
             </div>
           </div>

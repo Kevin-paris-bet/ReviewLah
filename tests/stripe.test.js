@@ -121,6 +121,7 @@ describe('Stripe checkout and renewal calls', () => {
       if (path === '/v1/checkout/sessions' && init.method === 'POST') return json({ id: 'cs_test_1', url: 'https://checkout.stripe.com/c/pay/cs_test_1', customer: null });
       if (path === '/v1/checkout/sessions/cs_test_1') return json({ id: 'cs_test_1', status: 'complete', created: T0, customer: 'cus_1', subscription: sub({ metadata: {} }), metadata: { business_id: 'b' } });
       if (path === '/v1/checkout/sessions/cs_open') return json({ id: 'cs_open', status: 'open', subscription: null });
+      if (path.startsWith('/v1/prices/')) { const year = path.endsWith('year'); return json({ active: true, unit_amount: year ? 39000 : 3900, currency: 'myr', recurring: { interval: year ? 'year' : 'month' } }); }
       if (path === '/v1/subscriptions/sub_1') return json(sub({ cancel_at_period_end: true }));
       return json({ error: { message: 'not found' } }, 404);
     };
@@ -139,7 +140,8 @@ describe('Stripe checkout and renewal calls', () => {
       successUrl: 'https://www.reviewlah.my/dashboard/billing/return?location=biz-1', cancelUrl: 'https://www.reviewlah.my/dashboard/billing',
     }, { fetchImpl: fakeFetch(calls) });
     expect(result).toEqual({ checkoutId: 'cs_test_1', url: 'https://checkout.stripe.com/c/pay/cs_test_1', customerId: null });
-    const create = calls[0];
+    expect(calls[0].url).toBe('https://api.stripe.com/v1/prices/price_year');
+    const create = calls[1];
     expect(create.url).toBe('https://api.stripe.com/v1/checkout/sessions');
     expect(create.headers.Authorization).toBe('Bearer sk_test_x');
     expect(create.headers['Idempotency-Key']).toMatch(/^[0-9a-f-]{36}$/);
@@ -155,9 +157,10 @@ describe('Stripe checkout and renewal calls', () => {
 
   it('reuses the customer already known at the provider and the monthly price', async () => {
     const calls = [];
-    await stripe.createCheckout({ subscriptionRef: 'r', businessId: 'b', companyId: 'c', interval: 'month', email: 'o@k.my', customerId: 'cus_9', successUrl: 's', cancelUrl: 'c' }, { fetchImpl: fakeFetch(calls) });
-    const b = Object.fromEntries(calls[0].body);
+    await stripe.createCheckout({ subscriptionRef: 'r', businessId: 'b', companyId: 'c', interval: 'month', email: 'o@k.my', customerId: 'cus_9', successUrl: 's', cancelUrl: 'c', quantity: 3 }, { fetchImpl: fakeFetch(calls) });
+    const b = Object.fromEntries(calls[1].body);
     expect(b.customer).toBe('cus_9');
+    expect(b['line_items[0][quantity]']).toBe('3');
     expect(b.customer_email).toBeUndefined();
     expect(b['line_items[0][price]']).toBe('price_month');
   });
@@ -184,6 +187,7 @@ describe('Stripe checkout and renewal calls', () => {
     const calls = [];
     const fetchImpl = async (url, init) => {
       const body = new URLSearchParams(init.body);
+      if (init.method === 'GET') return { ok: true, status: 200, json: async () => ({ id: 'price_month', active: true, unit_amount: 3900, currency: 'myr', recurring: { interval: 'month' } }) };
       calls.push(body);
       if (body.get('customer')) return { ok: false, status: 400, json: async () => ({ error: { code: 'resource_missing', message: "No such customer: 'cus_test'" } }) };
       return { ok: true, status: 200, json: async () => ({ id: 'cs_live_1', url: 'https://checkout.stripe.com/c/pay/cs_live_1', customer: null }) };
@@ -193,6 +197,24 @@ describe('Stripe checkout and renewal calls', () => {
     expect(calls[1].get('customer')).toBeNull();
     expect(calls[1].get('customer_update[name]')).toBeNull();
     expect(calls[1].get('customer_email')).toBe('o@k.my');
+  });
+
+  it('charges the amount of the site when the saved Stripe price is an older one, or cannot be read', async () => {
+    const run = async (answer) => {
+      const calls = [];
+      const fetchImpl = async (url, init) => {
+        if (init.method === 'GET') return answer;
+        calls.push(Object.fromEntries(new URLSearchParams(init.body)));
+        return { ok: true, status: 200, json: async () => ({ id: 'cs_1', url: 'https://checkout.stripe.com/c/pay/cs_1' }) };
+      };
+      await stripe.createCheckout({ subscriptionRef: 'r', businessId: 'b', companyId: 'c', interval: 'month', quantity: 2, email: 'o@k.my', successUrl: 's', cancelUrl: 'c' }, { fetchImpl });
+      return calls[0];
+    };
+    const old = await run({ ok: true, status: 200, json: async () => ({ id: 'price_month', active: true, unit_amount: 2900, currency: 'myr', recurring: { interval: 'month' }, product: 'prod_1' }) });
+    expect(old).toMatchObject({ 'line_items[0][price_data][unit_amount]': '3900', 'line_items[0][price_data][recurring][interval]': 'month', 'line_items[0][price_data][product]': 'prod_1', 'line_items[0][quantity]': '2' });
+    expect(old['line_items[0][price]']).toBeUndefined();
+    const unreadable = await run({ ok: false, status: 403, json: async () => ({ error: { message: 'no' } }) });
+    expect(unreadable).toMatchObject({ 'line_items[0][price_data][unit_amount]': '3900', 'line_items[0][price_data][product_data][name]': 'ReviewLah Pro' });
   });
 
   it('reports a Stripe error with its message', async () => {

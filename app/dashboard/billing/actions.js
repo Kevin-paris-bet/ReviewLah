@@ -24,9 +24,13 @@ export async function startCheckout(formData) {
   const { data: pending, error } = await supabase.rpc('billing_begin_checkout', { p_business_id: id, p_interval: interval, p_provider: provider.name });
   if (error) go(back, 'error', errorCode(error));
 
+  // One Pro plan per plate of the location.
+  const { count: plateCount } = await supabase.from('plates').select('id', { count: 'exact', head: true }).eq('business_id', id);
+
   let checkout;
   try {
     checkout = await provider.createCheckout({
+      quantity: Math.max(1, plateCount || 0),
       subscriptionRef: pending.subscription_id,
       businessId: pending.business_id,
       businessName: pending.business_name,
