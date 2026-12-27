@@ -61,6 +61,14 @@ export default function Privacy() {
       <p>
         We use one essential cookie to keep you logged in, and a short-lived cookie while you connect Google. We do not use advertising or tracking cookies in the dashboard.
       </p>
+      <h3>Visitors of our public website</h3>
+      <p>
+        On our public pages (not in the dashboard, and never when a plate is tapped or scanned) we may use Google Analytics and the Meta Pixel (Facebook and Instagram).
+        They use cookies to tell us which pages are visited, which ads bring visitors, and whether a visit leads to a WhatsApp message or an order (plan, quantity and amount).
+        Google and Meta also receive technical data such as the network address and browser type, and Meta may use it to show our ads to relevant people.
+        We do not send them your name, email, phone number, address or anything from your Google Business Profile.
+        You can block these cookies in your browser, use Google’s <a href="https://tools.google.com/dlpage/gaoptout">Analytics opt-out</a>, or change your ad preferences in your Facebook or Instagram settings.
+      </p>
 
       <h2 id="google">4. Google user data (Google Business Profile connection)</h2>
       <p>
@@ -130,6 +138,7 @@ export default function Privacy() {
         <li>Stripe, our payment provider: checkout, subscriptions and invoices. Card details are entered on Stripe’s page and never reach us.</li>
         <li>Anthropic (Claude API): reply drafts, only when you ask for one.</li>
         <li>Google: the Google Business Profile APIs, only if you connect Google.</li>
+        <li>Google Analytics and Meta: visit and ad measurement on our public website only.</li>
       </ul>
       <p>These providers may store or process data on servers outside Malaysia. By using the service you agree to this transfer, which is needed to provide it.</p>
 

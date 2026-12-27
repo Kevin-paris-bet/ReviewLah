@@ -128,6 +128,12 @@ Après la relecture « dans la peau du client » puis de l’admin, points valid
 - **À savoir** : une plaque ajoutée plus tard par l'admin n'augmente pas toute seule l'abonnement Stripe. Un abonnement pris avant le 20 déc. garde son ancien prix chez Stripe.
 - Tests : 225 tests unitaires, smoke de l'app et smoke `/go` complets.
 
+### Suivi d'audience et réseaux sociaux (27 déc. 2026)
+
+- `public/js/track.js` : Meta Pixel et Google Analytics 4, sur le site public seulement (jamais le dashboard, l'admin ni `/go`). Identifiants publics dans `public/js/content.js` (`tracking.metaPixelId`, `tracking.ga4Id`) ; vides = éteint.
+- Événements : pages vues, fiche produit, ajout au panier, début de commande, clic WhatsApp (`Contact`), achat (`Purchase`, montant payé le jour même, une seule fois par commande), Pro démarré (`StartTrial`). Aucun nom, email, téléphone ou adresse envoyé.
+- Liens Facebook et Instagram en pied de page (`social` dans `content.js`). `/privacy` mise à jour.
+
 ## Phase 5 — ce qui est fait
 
 - `/admin` : chiffres clés et **un seul formulaire** pour créer entreprise + lieu + plaques (+ Pro manuel). Les codes et les deux adresses à programmer (NFC, QR) s'affichent sur la page suivante.

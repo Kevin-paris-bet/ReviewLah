@@ -2,6 +2,9 @@
 window.REVIEWLAH = {
   demoVideo:'assets/tap-to-review.mp4',
   contactEmail:'contact.reviewlah@gmail.com', contactWhatsapp:'+60 17-816 0732',
+  // Public IDs, not secrets. Empty = the service is not loaded / the link is not shown.
+  tracking:{metaPixelId:'4587394468179081',ga4Id:'G-NC9ZT485LV',hosts:['www.reviewlah.my','reviewlah.my']},
+  social:{facebook:'https://www.facebook.com/reviewlah.my/',instagram:'https://www.instagram.com/reviewlah.my/'},
   platePrice:99, proMonthly:39, proAnnual:390, proPlateDiscount:80,
   // Applied automatically to every order (lib/plans.js PROMO): the customer never types it.
   promo:{code:'WELCOMELAH',perks:['Free shipping in Malaysia','30-day money-back guarantee']},

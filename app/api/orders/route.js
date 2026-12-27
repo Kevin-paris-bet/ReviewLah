@@ -50,7 +50,8 @@ export async function POST(request) {
       cancelUrl: `${siteUrl()}/#checkout`,
     });
     await admin.from('orders').update({ provider_checkout_id: checkout.checkoutId, updated_at: new Date().toISOString() }).eq('id', order.id);
-    return NextResponse.json({ url: checkout.url });
+    // The order id only lets the site report the paid order once to its analytics (public/js/track.js).
+    return NextResponse.json({ url: checkout.url, orderId: order.id });
   } catch (e) {
     console.error('[orders] checkout not opened', e?.message);
     return NextResponse.json({ error: 'The payment page could not be opened. Please try again in a moment.' }, { status: 502 });

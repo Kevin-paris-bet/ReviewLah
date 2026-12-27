@@ -1,5 +1,5 @@
 // Shell shared by the public legal pages (/privacy and /terms).
-export const LEGAL_UPDATED = '17 November 2026';
+export const LEGAL_UPDATED = '27 December 2026';
 
 export function LegalPage({ title, intro, children }) {
   return (
