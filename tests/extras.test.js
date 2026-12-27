@@ -85,6 +85,7 @@ describe('Telegram alerts', () => {
 });
 
 import { customerEmailCatalog, catalogIndexEmail } from '../lib/email/catalog.js';
+import { buildReviewAlert } from '../lib/email/reviews.js';
 describe('customer email catalog', () => {
   it('renders every customer email with a subject, html and text', () => {
     const list = customerEmailCatalog({ siteUrl: 'https://www.reviewlah.my', legalName: 'X LLC' });
@@ -98,5 +99,19 @@ describe('customer email catalog', () => {
       expect(m.html).not.toContain('NaN');
     }
     expect(catalogIndexEmail(list).text).toContain('13. Pro ended');
+  });
+
+  it('shows the same key facts in the designed version and escapes customer text', () => {
+    const list = customerEmailCatalog({ siteUrl: 'https://www.reviewlah.my' });
+    const html = (i) => list[i - 1][1].html;
+    expect(html(1)).toContain('Pro × 2, RM78 / month (RM39 per plate)');
+    expect(html(1)).toContain('at the latest 14 days after your order');
+    expect(html(1)).toContain('/assets/email-plate.jpg');
+    expect(html(4)).toContain('JT0012345678');
+    expect(html(8)).toContain('Waited 40 minutes');
+    expect(html(12)).toContain('https://invoice.stripe.com/i/example');
+    const bad = buildReviewAlert({ businessId: 'b', businessName: 'A <b>&', reviews: [{ rating: null, reviewer_name: '<img src=x>', comment: '<script>1</script>' }] }).html;
+    expect(bad).not.toMatch(/<script>|<img src=x>|A <b>/);
+    expect(bad).toContain('No rating');
   });
 });

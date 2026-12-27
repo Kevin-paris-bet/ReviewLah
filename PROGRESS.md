@@ -134,6 +134,12 @@ Après la relecture « dans la peau du client » puis de l’admin, points valid
 - Événements : pages vues, fiche produit, ajout au panier, début de commande, clic WhatsApp (`Contact`), achat (`Purchase`, montant payé le jour même, une seule fois par commande), Pro démarré (`StartTrial`). Aucun nom, email, téléphone ou adresse envoyé.
 - Liens Facebook et Instagram en pied de page (`social` dans `content.js`). `/privacy` mise à jour.
 
+### Design des emails client (27 déc. 2026)
+
+- Nouvelle mise en page de marque pour les emails 1 à 8 et 11 à 13 du catalogue (`brandEmail` et ses blocs dans `lib/email/layout.js`) : bandeau, barre de progression de la commande, tableaux, étapes, cartes d'avis. Les versions texte sont inchangées. Résumés mensuels (9 et 10) et emails internes : pas touchés.
+- Photo des emails de commande : `public/assets/email-plate.jpg` (JPG, car Outlook n'affiche pas le webp).
+- Tests : 226 tests unitaires.
+
 ## Phase 5 — ce qui est fait
 
 - `/admin` : chiffres clés et **un seul formulaire** pour créer entreprise + lieu + plaques (+ Pro manuel). Les codes et les deux adresses à programmer (NFC, QR) s'affichent sur la page suivante.
